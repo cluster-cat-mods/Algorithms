@@ -116,6 +116,7 @@ public class DungeonGenerator : MonoBehaviour
 
     private void Clear()
     {
+        StopAllCoroutines();
         roomList = new List<RectInt>();
         nextList = new List<RectInt>();
         doneList = new List<RectInt>();
