@@ -14,11 +14,13 @@ public class DungeonGenerator : MonoBehaviour
     [SerializeField] private float minDivider;
     [SerializeField] private float maxDivider;
 
-    [SerializeField] private List<RectInt> roomList;
-    [SerializeField] private List<RectInt> nextList;
-    [SerializeField] private List<RectInt> wallList;
-    [SerializeField] private List<RectInt> doneList;
-    [SerializeField] private List<RectInt> lastList;
+    private RectInt outerRoomBounds;
+    private bool isGenerating = false;
+
+    private List<RectInt> roomList = new List<RectInt>();
+    private List<RectInt> nextList = new List<RectInt>();
+    private List<RectInt> doneList = new List<RectInt>();
+    private List<RectInt> wallList = new List<RectInt>();
 
 
     [Button(text: "Start Dungeon Mitosis", enabledMode: EButtonEnableMode.Playmode)]
@@ -72,6 +74,14 @@ public class DungeonGenerator : MonoBehaviour
 
     private void GenerateDungeon()
     {
+        isGenerating = true;
+
+        roomList = new List<RectInt>();
+        nextList = new List<RectInt>();
+        doneList = new List<RectInt>();
+        wallList = new List<RectInt>();
+        roomList.Add(new RectInt(roomBounds.position, roomBounds.size));
+
         while (roomList.Count != 0)
         {
             foreach (RectInt room in roomList)
@@ -90,19 +100,9 @@ public class DungeonGenerator : MonoBehaviour
                 }
             }
             roomList = nextList;
-            lastList = nextList;
             nextList = new List<RectInt>();
         }
-    }
-    
-
-    void Start()
-    {
-        roomList.Add(new RectInt(0, 0, 100, 50));
-        roomBounds.width += 2 * overlapSize;
-        roomBounds.height += 2 * overlapSize;
-        roomBounds.x -= overlapSize;
-        roomBounds.y -= overlapSize;
+        isGenerating = false;
     }
 
 
@@ -120,8 +120,18 @@ public class DungeonGenerator : MonoBehaviour
         {
             AlgorithmsUtils.DebugRectInt(wall, Color.blue);
         }
+        
+        if (!isGenerating)
+        {
+            outerRoomBounds = roomBounds;
+            outerRoomBounds.width += 2 * overlapSize;
+            outerRoomBounds.height += 2 * overlapSize;
+            outerRoomBounds.x -= overlapSize;
+            outerRoomBounds.y -= overlapSize;
+        }
 
         AlgorithmsUtils.DebugRectInt(roomBounds, Color.yellow);
+        AlgorithmsUtils.DebugRectInt(outerRoomBounds, Color.yellow);
     }
 
 }
