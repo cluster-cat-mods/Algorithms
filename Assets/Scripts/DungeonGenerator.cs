@@ -14,9 +14,11 @@ public class DungeonGenerator : MonoBehaviour
     [SerializeField] private int minSize;
     [SerializeField] private float minDivider;
     [SerializeField] private float maxDivider;
+    [SerializeField][Min(0.01f)] private float coroutineWaitDelay;
 
     private RectInt outerRoomBounds;
-    private bool isGenerating = false;
+    private RectInt minSizeBounds;
+    private bool isCleared = true;
 
     private List<RectInt> roomList = new List<RectInt>();
     private List<RectInt> nextList = new List<RectInt>();
@@ -30,6 +32,12 @@ public class DungeonGenerator : MonoBehaviour
         GenerateDungeon();
     }
 
+    [Button(text: "Clean The Slate", enabledMode: EButtonEnableMode.Playmode)]
+    private void ClearButton()
+    {
+        Clear();
+    }
+
 
     private RectInt[] SplitRoom(RectInt roomToSplitP)
     {
@@ -38,8 +46,6 @@ public class DungeonGenerator : MonoBehaviour
             new RectInt(roomToSplitP.position, roomToSplitP.size),
             new RectInt(roomToSplitP.position, roomToSplitP.size)
         };  
-        RectInt[] overlaps = new RectInt[2];
-
 
         float divider = Random.Range(minDivider, maxDivider);
         if (Random.Range(0, 2) == 1)
@@ -47,34 +53,31 @@ public class DungeonGenerator : MonoBehaviour
             newRooms[0].width = Mathf.RoundToInt(newRooms[0].width / divider);
             newRooms[1].width -= newRooms[0].width;
             newRooms[1].x += newRooms[0].width;
-            
-            overlaps[0] = newRooms[0];
-            overlaps[0].width += overlapSize;
-            overlaps[1] = newRooms[1];
-            overlaps[1].width += overlapSize;
-            overlaps[1].x -= overlapSize;
-
         }
         else
         {
             newRooms[0].height = Mathf.RoundToInt(newRooms[0].height / divider);
             newRooms[1].height -= newRooms[0].height;
             newRooms[1].y += newRooms[0].height;
-
-            overlaps[0] = newRooms[0];
-            overlaps[0].height += overlapSize;
-            overlaps[1] = newRooms[1];
-            overlaps[1].height += overlapSize;
-            overlaps[1].y -= overlapSize;
         }
+        return newRooms;
+    }
+
+    private void Overlap(RectInt[] newRoomsP)
+    {
+        RectInt[] overlaps = new RectInt[2];
+        overlaps[0] = newRoomsP[0];
+        overlaps[0].size += new Vector2Int(overlapSize, overlapSize);
+        overlaps[1] = newRoomsP[1];
+        overlaps[1].size += new Vector2Int(overlapSize, overlapSize);
+        overlaps[1].position -= new Vector2Int(overlapSize, overlapSize);
 
         wallList.Add(AlgorithmsUtils.Intersect(overlaps[0], overlaps[1]));
-
-        return newRooms;
     }
 
     IEnumerator GeneratorCoroutine()
     {
+        isCleared = false;
         while (roomList.Count != 0)
         {
             foreach (RectInt room in roomList)
@@ -82,16 +85,17 @@ public class DungeonGenerator : MonoBehaviour
                 if (!doneList.Contains(room) && room.width > minSize && room.height > minSize)
                 {
                     RectInt[] newRooms = SplitRoom(room);
-                    foreach (RectInt newRoom in newRooms)
-                    {
-                        nextList.Add(newRoom);
-                    }
+                    nextList.Add(newRooms[0]);
+                    nextList.Add(newRooms[1]);
+                    yield return new WaitForSeconds(coroutineWaitDelay);
+                    
+                    Overlap(newRooms);
                 }
                 else
                 {
                     doneList.Add(room);
                 }
-                yield return new WaitForSeconds(0.1f);
+                yield return new WaitForSeconds(coroutineWaitDelay);
             }
             roomList = nextList;
             nextList = new List<RectInt>();
@@ -99,17 +103,19 @@ public class DungeonGenerator : MonoBehaviour
     }
     private void GenerateDungeon()
     {
-        isGenerating = true;
+        Clear();
+        roomList.Add(new RectInt(roomBounds.position, roomBounds.size));
 
+        StartCoroutine(GeneratorCoroutine());
+    }
+
+    private void Clear()
+    {
         roomList = new List<RectInt>();
         nextList = new List<RectInt>();
         doneList = new List<RectInt>();
         wallList = new List<RectInt>();
-        roomList.Add(new RectInt(roomBounds.position, roomBounds.size));
-
-        StartCoroutine(GeneratorCoroutine());
-
-        isGenerating = false;
+        isCleared = true;
     }
 
 
@@ -132,17 +138,20 @@ public class DungeonGenerator : MonoBehaviour
             AlgorithmsUtils.DebugRectInt(wall, Color.blue);
         }
         
-        if (!isGenerating)
+        if (isCleared)
         {
             outerRoomBounds = roomBounds;
-            outerRoomBounds.width += 2 * overlapSize;
-            outerRoomBounds.height += 2 * overlapSize;
-            outerRoomBounds.x -= overlapSize;
-            outerRoomBounds.y -= overlapSize;
+            outerRoomBounds.size += new Vector2Int(overlapSize, overlapSize) * 2;
+            outerRoomBounds.position -= new Vector2Int(overlapSize, overlapSize);
+
+            minSizeBounds = new RectInt(roomBounds.position, new Vector2Int(minSize, minSize));
+
+            AlgorithmsUtils.DebugRectInt(roomBounds, Color.yellow);
+            AlgorithmsUtils.DebugRectInt(minSizeBounds, Color.yellow);
         }
 
-        AlgorithmsUtils.DebugRectInt(roomBounds, Color.yellow);
         AlgorithmsUtils.DebugRectInt(outerRoomBounds, Color.yellow);
+        
     }
 
 }
