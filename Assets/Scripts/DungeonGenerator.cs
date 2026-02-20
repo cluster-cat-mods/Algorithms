@@ -2,6 +2,7 @@ using NaughtyAttributes;
 using Unity.VisualScripting;
 using UnityEngine;
 using System.Collections.Generic;
+using System.Collections;
 using Unity.PlasticSCM.Editor.WebApi;
 using System.Linq;
 
@@ -72,16 +73,8 @@ public class DungeonGenerator : MonoBehaviour
         return newRooms;
     }
 
-    private void GenerateDungeon()
+    IEnumerator GeneratorCoroutine()
     {
-        isGenerating = true;
-
-        roomList = new List<RectInt>();
-        nextList = new List<RectInt>();
-        doneList = new List<RectInt>();
-        wallList = new List<RectInt>();
-        roomList.Add(new RectInt(roomBounds.position, roomBounds.size));
-
         while (roomList.Count != 0)
         {
             foreach (RectInt room in roomList)
@@ -98,10 +91,24 @@ public class DungeonGenerator : MonoBehaviour
                 {
                     doneList.Add(room);
                 }
+                yield return new WaitForSeconds(0.1f);
             }
             roomList = nextList;
             nextList = new List<RectInt>();
         }
+    }
+    private void GenerateDungeon()
+    {
+        isGenerating = true;
+
+        roomList = new List<RectInt>();
+        nextList = new List<RectInt>();
+        doneList = new List<RectInt>();
+        wallList = new List<RectInt>();
+        roomList.Add(new RectInt(roomBounds.position, roomBounds.size));
+
+        StartCoroutine(GeneratorCoroutine());
+
         isGenerating = false;
     }
 
@@ -111,6 +118,10 @@ public class DungeonGenerator : MonoBehaviour
         foreach (var room in roomList)
         {
             AlgorithmsUtils.DebugRectInt(room, Color.white);
+        }
+        foreach (var room in nextList)
+        {
+            AlgorithmsUtils.DebugRectInt(room, Color.black);
         }
         foreach (var room in doneList)
         {
