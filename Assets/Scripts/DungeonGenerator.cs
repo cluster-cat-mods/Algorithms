@@ -72,24 +72,27 @@ public class DungeonGenerator : MonoBehaviour
 
     private void GenerateDungeon()
     {
-        foreach (RectInt room in roomList)
+        while (roomList.Count != 0)
         {
-            if (!doneList.Contains(room) && room.width > minSize && room.height > minSize)
+            foreach (RectInt room in roomList)
             {
-                RectInt[] newRooms = SplitRoom(room);
-                foreach (RectInt newRoom in newRooms)
+                if (!doneList.Contains(room) && room.width > minSize && room.height > minSize)
                 {
-                    nextList.Add(newRoom);
+                    RectInt[] newRooms = SplitRoom(room);
+                    foreach (RectInt newRoom in newRooms)
+                    {
+                        nextList.Add(newRoom);
+                    }
+                }
+                else
+                {
+                    doneList.Add(room);
                 }
             }
-            else
-            {
-                doneList.Add(room);
-            }
+            roomList = nextList;
+            lastList = nextList;
+            nextList = new List<RectInt>();
         }
-        roomList = nextList;
-        lastList = nextList;
-        nextList = new List<RectInt>();
     }
     
 
