@@ -51,12 +51,16 @@ public class DungeonGenerator : MonoBehaviour
         if (Random.Range(0, 2) == 1)
         {
             newRooms[0].width = Mathf.RoundToInt(newRooms[0].width / divider);
+            newRooms[0].width = Mathf.Max(newRooms[0].width, minSize);
+            newRooms[0].width = Mathf.Min(newRooms[0].width, roomToSplitP.width - minSize);
             newRooms[1].width -= newRooms[0].width;
             newRooms[1].x += newRooms[0].width;
         }
         else
         {
             newRooms[0].height = Mathf.RoundToInt(newRooms[0].height / divider);
+            newRooms[0].height = Mathf.Max(newRooms[0].height, minSize);
+            newRooms[0].height = Mathf.Min(newRooms[0].height, roomToSplitP.height - minSize);
             newRooms[1].height -= newRooms[0].height;
             newRooms[1].y += newRooms[0].height;
         }
@@ -82,19 +86,20 @@ public class DungeonGenerator : MonoBehaviour
         {
             foreach (RectInt room in roomList)
             {
-                if (!doneList.Contains(room) && room.width > minSize && room.height > minSize)
+                if (room.width / 2 < minSize || room.height / 2 < minSize)
+                {
+                    doneList.Add(room);
+                }
+                else
                 {
                     RectInt[] newRooms = SplitRoom(room);
                     nextList.Add(newRooms[0]);
                     nextList.Add(newRooms[1]);
                     yield return new WaitForSeconds(coroutineWaitDelay);
-                    
+
                     Overlap(newRooms);
                 }
-                else
-                {
-                    doneList.Add(room);
-                }
+
                 yield return new WaitForSeconds(coroutineWaitDelay);
             }
             roomList = nextList;
