@@ -5,26 +5,37 @@ using System.Collections.Generic;
 using System.Collections;
 using Unity.PlasticSCM.Editor.WebApi;
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 public class DungeonGenerator : MonoBehaviour
 {
     [Header("Generation Settings")]
     [SerializeField] private RectInt roomBounds = new RectInt(0, 0, 100, 50);
-    [SerializeField] private int overlapSize;
-    [SerializeField] private int minSize;
-    [SerializeField] private float minDivider;
-    [SerializeField] private float maxDivider;
-    [SerializeField][Min(0.01f)] private float coroutineWaitDelay;
+    [SerializeField][Min(0)] private int overlapSize;
+    [SerializeField][Min(0)] private int minSize;
+    [SerializeField][Min(0)] private float minDivider;
+    [SerializeField][Min(0)] private float maxDivider;
+    [SerializeField][Min(0)] private float coroutineWaitDelay;
+    private enum GenerationMode
+    {
+        instantanious,
+        stepwise,
+        manual
+    }
+    [SerializeField] GenerationMode generationMode;
 
     private RectInt outerRoomBounds;
     private RectInt minSizeBounds;
     private bool isCleared = true;
+    private bool spacePressed;
 
     private List<RectInt> roomList = new List<RectInt>();
     private List<RectInt> nextList = new List<RectInt>();
     private List<RectInt> doneList = new List<RectInt>();
     private List<RectInt> wallList = new List<RectInt>();
     private RectInt[] lastArray = new RectInt[2];
+
+    private RectInt currentRoom;
 
 
     [Button(text: "Start Dungeon Mitosis", enabledMode: EButtonEnableMode.Playmode)]
@@ -47,8 +58,6 @@ public class DungeonGenerator : MonoBehaviour
             new RectInt(roomToSplitP.position, roomToSplitP.size),
             new RectInt(roomToSplitP.position, roomToSplitP.size)
         };
-
-        AlgorithmsUtils.DebugRectInt(roomToSplitP, Color.blue);
 
         float divider = Random.Range(minDivider, maxDivider);
 
@@ -90,7 +99,18 @@ public class DungeonGenerator : MonoBehaviour
         {
             foreach (RectInt room in roomList)
             {
-                bool splitDirection;
+                currentRoom = room;
+
+                if (generationMode == GenerationMode.stepwise)
+                {
+                    yield return new WaitForSeconds(coroutineWaitDelay);
+                }
+                else if (generationMode == GenerationMode.manual)
+                {
+                    yield return new WaitUntil(() => spacePressed);
+                }
+
+                    bool splitDirection;
                 if (room.width / 2 < minSize && room.height / 2 < minSize)
                 {
                     doneList.Add(room);
@@ -113,14 +133,30 @@ public class DungeonGenerator : MonoBehaviour
                     RectInt[] newRooms = SplitRoom(room, splitDirection);
                     lastArray[0] = newRooms[0];
                     lastArray[1] = newRooms[1];
-                    yield return new WaitForSeconds(coroutineWaitDelay);
+
+                    if (generationMode == GenerationMode.stepwise)
+                    {
+                        yield return new WaitForSeconds(coroutineWaitDelay);
+                    }
+                    else if (generationMode == GenerationMode.manual)
+                    {
+                        yield return new WaitUntil(() => spacePressed);
+                    }
+
                     nextList.Add(newRooms[0]);
                     nextList.Add(newRooms[1]);
 
                     Overlap(newRooms);
                 }
 
-                yield return new WaitForSeconds(coroutineWaitDelay);
+                if (generationMode == GenerationMode.stepwise)
+                {
+                    yield return new WaitForSeconds(coroutineWaitDelay);
+                }
+                else if (generationMode == GenerationMode.manual)
+                {
+                    yield return new WaitUntil(() => spacePressed);
+                }
             }
             roomList = nextList;
             nextList = new List<RectInt>();
@@ -159,18 +195,34 @@ public class DungeonGenerator : MonoBehaviour
         {
             AlgorithmsUtils.DebugRectInt(room, Color.green);
         }
+        /*
         foreach (var wall in wallList)
         {
             AlgorithmsUtils.DebugRectInt(wall, Color.blue);
         }
+        */
 
+        AlgorithmsUtils.DebugRectInt(currentRoom, Color.cyan);
         AlgorithmsUtils.DebugRectInt(lastArray[0], Color.yellow);
         AlgorithmsUtils.DebugRectInt(lastArray[1], Color.yellow);
     }
 
 
     void Update()
-    {   
+    {
+        if (generationMode == GenerationMode.manual)
+        {
+            if (Input.GetKey(KeyCode.Space))
+            {
+                spacePressed = true;
+            }
+            else
+            {
+                spacePressed = false;
+            }
+        }
+
+
         if (isCleared)
         {
             outerRoomBounds = roomBounds;
