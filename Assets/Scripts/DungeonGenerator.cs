@@ -24,6 +24,7 @@ public class DungeonGenerator : MonoBehaviour
     private List<RectInt> nextList = new List<RectInt>();
     private List<RectInt> doneList = new List<RectInt>();
     private List<RectInt> wallList = new List<RectInt>();
+    private RectInt[] lastArray = new RectInt[2];
 
 
     [Button(text: "Start Dungeon Mitosis", enabledMode: EButtonEnableMode.Playmode)]
@@ -39,16 +40,19 @@ public class DungeonGenerator : MonoBehaviour
     }
 
 
-    private RectInt[] SplitRoom(RectInt roomToSplitP)
+    private RectInt[] SplitRoom(RectInt roomToSplitP, bool splitDirectionP)
     {
         RectInt[] newRooms = new RectInt[2]
         {
             new RectInt(roomToSplitP.position, roomToSplitP.size),
             new RectInt(roomToSplitP.position, roomToSplitP.size)
-        };  
+        };
+
+        AlgorithmsUtils.DebugRectInt(roomToSplitP, Color.blue);
 
         float divider = Random.Range(minDivider, maxDivider);
-        if (Random.Range(0, 2) == 1)
+
+        if (splitDirectionP)
         {
             newRooms[0].width = Mathf.RoundToInt(newRooms[0].width / divider);
             newRooms[0].width = Mathf.Max(newRooms[0].width, minSize);
@@ -86,16 +90,32 @@ public class DungeonGenerator : MonoBehaviour
         {
             foreach (RectInt room in roomList)
             {
-                if (room.width / 2 < minSize || room.height / 2 < minSize)
+                bool splitDirection;
+                if (room.width / 2 < minSize && room.height / 2 < minSize)
                 {
                     doneList.Add(room);
                 }
                 else
                 {
-                    RectInt[] newRooms = SplitRoom(room);
+                    if (room.width / 2 < minSize)
+                    {
+                        splitDirection = false;
+                    }
+                    else if (room.height / 2 < minSize)
+                    {
+                        splitDirection = true;
+                    }
+                    else
+                    {
+                        splitDirection = Random.Range(0, 2) == 1;
+                    }
+
+                    RectInt[] newRooms = SplitRoom(room, splitDirection);
+                    lastArray[0] = newRooms[0];
+                    lastArray[1] = newRooms[1];
+                    yield return new WaitForSeconds(coroutineWaitDelay);
                     nextList.Add(newRooms[0]);
                     nextList.Add(newRooms[1]);
-                    yield return new WaitForSeconds(coroutineWaitDelay);
 
                     Overlap(newRooms);
                 }
@@ -121,11 +141,11 @@ public class DungeonGenerator : MonoBehaviour
         nextList = new List<RectInt>();
         doneList = new List<RectInt>();
         wallList = new List<RectInt>();
+        lastArray = new RectInt[2];
         isCleared = true;
     }
 
-
-    void Update()
+    private void DrawDebug()
     {
         foreach (var room in roomList)
         {
@@ -143,7 +163,14 @@ public class DungeonGenerator : MonoBehaviour
         {
             AlgorithmsUtils.DebugRectInt(wall, Color.blue);
         }
-        
+
+        AlgorithmsUtils.DebugRectInt(lastArray[0], Color.yellow);
+        AlgorithmsUtils.DebugRectInt(lastArray[1], Color.yellow);
+    }
+
+
+    void Update()
+    {   
         if (isCleared)
         {
             outerRoomBounds = roomBounds;
@@ -156,6 +183,7 @@ public class DungeonGenerator : MonoBehaviour
             AlgorithmsUtils.DebugRectInt(minSizeBounds, Color.yellow);
         }
 
+        DrawDebug();
         AlgorithmsUtils.DebugRectInt(outerRoomBounds, Color.yellow);
         
     }
