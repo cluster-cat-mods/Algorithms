@@ -157,7 +157,10 @@ MonoBehaviour:
   minSize: 10
   minDivider: 2
   maxDivider: 5
-  coroutineWaitDelay: 0.15
+  coroutineWaitDelay: 0.1
+  DrawOverlaps: 1
+  DrawDoors: 1
+  generationMode: 1
 --- !u!4 &171507656
 Transform:
   m_ObjectHideFlags: 0

@@ -6,6 +6,7 @@ using System.Collections;
 using Unity.PlasticSCM.Editor.WebApi;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using UnityEditor;
 
 public class DungeonGenerator : MonoBehaviour
 {
@@ -18,7 +19,9 @@ public class DungeonGenerator : MonoBehaviour
     [SerializeField][Min(0)] private float coroutineWaitDelay;
 
     [Header("Debug Settings")]
-    [SerializeField] bool DrawOverlaps;
+    [SerializeField] private bool DrawOverlaps;
+    [SerializeField] private bool DrawDoors;
+
     private enum GenerationMode
     {
         instantanious,
@@ -36,9 +39,13 @@ public class DungeonGenerator : MonoBehaviour
     private List<RectInt> nextList = new List<RectInt>();
     private List<RectInt> doneList = new List<RectInt>();
     private List<RectInt> wallList = new List<RectInt>();
+    private List<RectInt> falseWallList = new List<RectInt>();
+    private List<RectInt> DoorList = new List<RectInt>();
     private RectInt[] lastArray = new RectInt[2];
 
     private RectInt currentRoom;
+    private RectInt otherCurrentRoom;
+    private RectInt currentWall;
 
 
     [Button(text: "Start Dungeon Mitosis", enabledMode: EButtonEnableMode.Playmode)]
@@ -94,6 +101,78 @@ public class DungeonGenerator : MonoBehaviour
 
         wallList.Add(AlgorithmsUtils.Intersect(overlaps[0], overlaps[1]));
     }
+    IEnumerator PlaceDoors()
+    {
+        foreach (var wall in wallList)
+        {
+            RectInt door = wall;
+            if (wall.width > wall.height)
+            {
+                door.width = wall.height;
+                door.x += wall.width / 2;
+            }
+            else
+            {
+                door.height = wall.width;
+                door.y += wall.height / 2;
+            }
+            DoorList.Add(door);
+
+            if (generationMode == GenerationMode.stepwise)
+            {
+                yield return new WaitForSeconds(coroutineWaitDelay);
+            }
+            else if (generationMode == GenerationMode.manual)
+            {
+                yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
+                yield return null;
+            }
+
+        }
+    }
+
+    IEnumerator PlaceWalls()
+    {
+        roomList = doneList;
+        doneList = new List<RectInt>();
+        for (int i = 0; i < roomList.Count; i++)
+        {
+            RectInt room = roomList[i];
+            currentRoom = room;
+
+            RectInt biggerRoom = roomList[i];
+            biggerRoom.size += new Vector2Int(overlapSize, overlapSize);
+
+            for (int j = i + 1; j < roomList.Count; j++)
+            {
+                RectInt otherRoom = roomList[j];
+                otherCurrentRoom = otherRoom;
+
+                RectInt overlap = AlgorithmsUtils.Intersect(biggerRoom, otherRoom);
+
+                currentWall = overlap;
+
+                if (overlap.height >= overlapSize  && overlap.width >= overlapSize)
+                {
+                    wallList.Add(overlap);
+
+                    if (generationMode == GenerationMode.stepwise)
+                    {
+                        yield return new WaitForSeconds(coroutineWaitDelay);
+                    }
+                    else if (generationMode == GenerationMode.manual)
+                    {
+                        yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
+                        yield return null;
+                    }
+
+                }
+
+            }
+            doneList.Add(room);
+        }
+
+    }
 
     IEnumerator GeneratorCoroutine()
     {
@@ -110,10 +189,11 @@ public class DungeonGenerator : MonoBehaviour
                 }
                 else if (generationMode == GenerationMode.manual)
                 {
-                    yield return new WaitUntil(() => spacePressed);
+                    yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
+                    yield return null;
                 }
 
-                    bool splitDirection;
+                bool splitDirection;
                 if (room.width / 2 < minSize && room.height / 2 < minSize)
                 {
                     doneList.Add(room);
@@ -143,13 +223,12 @@ public class DungeonGenerator : MonoBehaviour
                     }
                     else if (generationMode == GenerationMode.manual)
                     {
-                        yield return new WaitUntil(() => spacePressed);
+                        yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
+                        yield return null;
                     }
 
                     nextList.Add(newRooms[0]);
                     nextList.Add(newRooms[1]);
-
-                    Overlap(newRooms);
                 }
 
                 if (generationMode == GenerationMode.stepwise)
@@ -158,18 +237,20 @@ public class DungeonGenerator : MonoBehaviour
                 }
                 else if (generationMode == GenerationMode.manual)
                 {
-                    yield return new WaitUntil(() => spacePressed);
+                    yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
+                    yield return null;
                 }
             }
             roomList = nextList;
             nextList = new List<RectInt>();
         }
+
+        StartCoroutine(PlaceWalls());
     }
     private void GenerateDungeon()
     {
         Clear();
         roomList.Add(new RectInt(roomBounds.position, roomBounds.size));
-
         StartCoroutine(GeneratorCoroutine());
     }
 
@@ -180,8 +261,12 @@ public class DungeonGenerator : MonoBehaviour
         nextList = new List<RectInt>();
         doneList = new List<RectInt>();
         wallList = new List<RectInt>();
+        DoorList = new List<RectInt>();
         lastArray = new RectInt[2];
         isCleared = true;
+        currentRoom = new RectInt();
+        otherCurrentRoom = new RectInt();
+        currentWall = new RectInt();
     }
 
     private void DrawDebug()
@@ -206,8 +291,17 @@ public class DungeonGenerator : MonoBehaviour
                 AlgorithmsUtils.DebugRectInt(wall, Color.blue);
             }
         }
+        if (DrawDoors)
+        {
+            foreach (var door in DoorList)
+            {
+                AlgorithmsUtils.DebugRectInt(door, Color.cyan);
+            }
+        }
 
         AlgorithmsUtils.DebugRectInt(currentRoom, Color.cyan);
+        AlgorithmsUtils.DebugRectInt(otherCurrentRoom, Color.magenta);
+        AlgorithmsUtils.DebugRectInt(currentWall, Color.cyan);
         AlgorithmsUtils.DebugRectInt(lastArray[0], Color.yellow);
         AlgorithmsUtils.DebugRectInt(lastArray[1], Color.yellow);
     }
