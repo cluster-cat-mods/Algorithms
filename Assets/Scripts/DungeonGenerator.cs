@@ -16,6 +16,9 @@ public class DungeonGenerator : MonoBehaviour
     [SerializeField][Min(0)] private float minDivider;
     [SerializeField][Min(0)] private float maxDivider;
     [SerializeField][Min(0)] private float coroutineWaitDelay;
+
+    [Header("Debug Settings")]
+    [SerializeField] bool DrawOverlaps;
     private enum GenerationMode
     {
         instantanious,
@@ -195,12 +198,14 @@ public class DungeonGenerator : MonoBehaviour
         {
             AlgorithmsUtils.DebugRectInt(room, Color.green);
         }
-        /*
-        foreach (var wall in wallList)
+
+        if (DrawOverlaps)
         {
-            AlgorithmsUtils.DebugRectInt(wall, Color.blue);
+            foreach (var wall in wallList)
+            {
+                AlgorithmsUtils.DebugRectInt(wall, Color.blue);
+            }
         }
-        */
 
         AlgorithmsUtils.DebugRectInt(currentRoom, Color.cyan);
         AlgorithmsUtils.DebugRectInt(lastArray[0], Color.yellow);
