@@ -90,16 +90,18 @@ public class DungeonGenerator : MonoBehaviour
         return newRooms;
     }
 
-    private void Overlap(RectInt[] newRoomsP)
-    {
-        RectInt[] overlaps = new RectInt[2];
-        overlaps[0] = newRoomsP[0];
-        overlaps[0].size += new Vector2Int(overlapSize, overlapSize);
-        overlaps[1] = newRoomsP[1];
-        overlaps[1].size += new Vector2Int(overlapSize, overlapSize);
-        overlaps[1].position -= new Vector2Int(overlapSize, overlapSize);
 
-        wallList.Add(AlgorithmsUtils.Intersect(overlaps[0], overlaps[1]));
+    IEnumerator Wait()
+    {
+        if (generationMode == GenerationMode.stepwise)
+        {
+            yield return new WaitForSeconds(coroutineWaitDelay);
+        }
+        else if (generationMode == GenerationMode.manual)
+        {
+            yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
+            yield return null;
+        }
     }
     IEnumerator PlaceDoors()
     {
@@ -118,16 +120,7 @@ public class DungeonGenerator : MonoBehaviour
             }
             DoorList.Add(door);
 
-            if (generationMode == GenerationMode.stepwise)
-            {
-                yield return new WaitForSeconds(coroutineWaitDelay);
-            }
-            else if (generationMode == GenerationMode.manual)
-            {
-                yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
-                yield return null;
-            }
-
+            yield return Wait();
         }
     }
 
@@ -180,17 +173,9 @@ public class DungeonGenerator : MonoBehaviour
                         currentWall = overlap;
 
                         wallList.Add(overlap);
-                    }                    
+                    }
 
-                    if (generationMode == GenerationMode.stepwise)
-                    {
-                        yield return new WaitForSeconds(coroutineWaitDelay);
-                    }
-                    else if (generationMode == GenerationMode.manual)
-                    {
-                        yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
-                        yield return null;
-                    }
+                    yield return Wait();
                 }
 
             }
@@ -207,16 +192,8 @@ public class DungeonGenerator : MonoBehaviour
             foreach (RectInt room in roomList)
             {
                 currentRoom = room;
-
-                if (generationMode == GenerationMode.stepwise)
-                {
-                    yield return new WaitForSeconds(coroutineWaitDelay);
-                }
-                else if (generationMode == GenerationMode.manual)
-                {
-                    yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
-                    yield return null;
-                }
+                
+                yield return Wait();
 
                 bool splitDirection;
                 if (room.width / 2 < minSize && room.height / 2 < minSize)
@@ -242,29 +219,13 @@ public class DungeonGenerator : MonoBehaviour
                     lastArray[0] = newRooms[0];
                     lastArray[1] = newRooms[1];
 
-                    if (generationMode == GenerationMode.stepwise)
-                    {
-                        yield return new WaitForSeconds(coroutineWaitDelay);
-                    }
-                    else if (generationMode == GenerationMode.manual)
-                    {
-                        yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
-                        yield return null;
-                    }
+                    yield return Wait();
 
                     nextList.Add(newRooms[0]);
                     nextList.Add(newRooms[1]);
                 }
 
-                if (generationMode == GenerationMode.stepwise)
-                {
-                    yield return new WaitForSeconds(coroutineWaitDelay);
-                }
-                else if (generationMode == GenerationMode.manual)
-                {
-                    yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
-                    yield return null;
-                }
+                yield return Wait();
             }
             roomList = nextList;
             nextList = new List<RectInt>();
