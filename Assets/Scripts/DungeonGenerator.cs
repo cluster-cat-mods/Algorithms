@@ -143,18 +143,44 @@ public class DungeonGenerator : MonoBehaviour
             RectInt biggerRoom = roomList[i];
             biggerRoom.size += new Vector2Int(overlapSize, overlapSize);
 
-            for (int j = i + 1; j < roomList.Count; j++)
+            for (int j = 0; j < roomList.Count; j++)
             {
-                RectInt otherRoom = roomList[j];
-                otherCurrentRoom = otherRoom;
-
-                RectInt overlap = AlgorithmsUtils.Intersect(biggerRoom, otherRoom);
-
-                currentWall = overlap;
-
-                if (overlap.height >= overlapSize  && overlap.width >= overlapSize)
+                if (j != i)
                 {
-                    wallList.Add(overlap);
+                    RectInt otherRoom = roomList[j];
+                    otherCurrentRoom = otherRoom;
+
+                    RectInt overlap = AlgorithmsUtils.Intersect(biggerRoom, otherRoom);
+
+                    if (overlap.width > overlapSize || overlap.height > overlapSize)
+                    {
+                        if (overlap.height > overlap.width)
+                        {
+                            if (room.x < otherRoom.x)
+                            {
+                                overlap.x -= overlapSize / 2;
+                            }
+                            else
+                            {
+                                overlap.x += overlapSize / 2;
+                            }
+                        }
+                        else if (overlap.width > overlap.height)
+                        {
+                            if (room.y < otherRoom.y)
+                            {
+                                overlap.y -= overlapSize / 2;
+                            }
+                            else if (room.y > otherRoom.y)
+                            {
+                                overlap.y += overlapSize / 2;
+                            }
+                        }
+
+                        currentWall = overlap;
+
+                        wallList.Add(overlap);
+                    }                    
 
                     if (generationMode == GenerationMode.stepwise)
                     {
@@ -165,7 +191,6 @@ public class DungeonGenerator : MonoBehaviour
                         yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
                         yield return null;
                     }
-
                 }
 
             }
