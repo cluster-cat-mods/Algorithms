@@ -103,26 +103,6 @@ public class DungeonGenerator : MonoBehaviour
             yield return null;
         }
     }
-    IEnumerator PlaceDoors()
-    {
-        foreach (var wall in wallList)
-        {
-            RectInt door = wall;
-            if (wall.width > wall.height)
-            {
-                door.width = wall.height;
-                door.x += wall.width / 2;
-            }
-            else
-            {
-                door.height = wall.width;
-                door.y += wall.height / 2;
-            }
-            DoorList.Add(door);
-
-            yield return Wait();
-        }
-    }
 
     IEnumerator PlaceWalls()
     {
@@ -175,13 +155,43 @@ public class DungeonGenerator : MonoBehaviour
                         wallList.Add(overlap);
                     }
 
-                    yield return Wait();
+                    if (generationMode != GenerationMode.instantanious)
+                    {
+                        yield return Wait();
+                    }
+
                 }
 
             }
             doneList.Add(room);
         }
 
+        StartCoroutine(PlaceDoors());
+
+    }
+
+    IEnumerator PlaceDoors()
+    {
+        foreach (var wall in wallList)
+        {
+            RectInt door = wall;
+            if (wall.width > wall.height)
+            {
+                door.width = wall.height;
+                door.x += wall.width / 2;
+            }
+            else
+            {
+                door.height = wall.width;
+                door.y += wall.height / 2;
+            }
+            DoorList.Add(door);
+
+            if (generationMode != GenerationMode.instantanious)
+            {
+                yield return Wait();
+            }
+        }
     }
 
     IEnumerator GeneratorCoroutine()
@@ -192,8 +202,11 @@ public class DungeonGenerator : MonoBehaviour
             foreach (RectInt room in roomList)
             {
                 currentRoom = room;
-                
-                yield return Wait();
+
+                if (generationMode != GenerationMode.instantanious)
+                {
+                    yield return Wait();
+                }
 
                 bool splitDirection;
                 if (room.width / 2 < minSize && room.height / 2 < minSize)
@@ -219,13 +232,19 @@ public class DungeonGenerator : MonoBehaviour
                     lastArray[0] = newRooms[0];
                     lastArray[1] = newRooms[1];
 
-                    yield return Wait();
+                    if (generationMode != GenerationMode.instantanious)
+                    {
+                        yield return Wait();
+                    }
 
                     nextList.Add(newRooms[0]);
                     nextList.Add(newRooms[1]);
                 }
 
-                yield return Wait();
+                if (generationMode != GenerationMode.instantanious)
+                {
+                    yield return Wait();
+                }
             }
             roomList = nextList;
             nextList = new List<RectInt>();
