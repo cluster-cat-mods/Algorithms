@@ -17,10 +17,11 @@ public class DungeonGenerator : MonoBehaviour
     [SerializeField][Min(0)] private float minDivider;
     [SerializeField][Min(0)] private float maxDivider;
     [SerializeField][Min(0)] private float coroutineWaitDelay;
+    [SerializeField][Min(0)] private int purgeCount;
 
     [Header("Debug Settings")]
-    [SerializeField] private bool DrawOverlaps;
-    [SerializeField] private bool DrawDoors;
+    [SerializeField] private bool drawOverlaps;
+    [SerializeField] private bool drawDoors;
 
     private enum GenerationMode
     {
@@ -35,17 +36,16 @@ public class DungeonGenerator : MonoBehaviour
     private bool isCleared = true;
     private bool spacePressed;
 
-    private List<RectInt> roomList = new List<RectInt>();
-    private List<RectInt> nextList = new List<RectInt>();
-    private List<RectInt> doneList = new List<RectInt>();
-    private List<RectInt> wallList = new List<RectInt>();
-    private List<RectInt> falseWallList = new List<RectInt>();
-    private List<RectInt> DoorList = new List<RectInt>();
+    private List<RectInt> roomList = new();
+    private List<RectInt> nextList = new();
+    private List<RectInt> doneList = new();
+    private List<RectInt> removeList  = new();
+    private List<RectInt> wallList = new();
+    private List<RectInt> DoorList = new();
     private RectInt[] lastArray = new RectInt[2];
 
     private RectInt currentRoom;
     private RectInt otherCurrentRoom;
-    private RectInt currentWall;
 
 
     [Button(text: "Start Dungeon Mitosis", enabledMode: EButtonEnableMode.Playmode)]
@@ -104,6 +104,54 @@ public class DungeonGenerator : MonoBehaviour
         }
     }
 
+    IEnumerator PurgeRooms()
+    {
+        roomList = doneList;
+        doneList = new List<RectInt>();
+
+        int sortInt = 1;
+        while (sortInt > 0)
+        {
+            sortInt = 0;
+            for (int i = 0; i < roomList.Count - 1; i++)
+            {
+                RectInt room1 = roomList[i];
+                RectInt room2 = roomList[i + 1];
+                if (room1.width * room1.height < room2.width * room2.height)
+                {
+                    roomList[i] = room2;
+                    roomList[i + 1] = room1;
+                    sortInt++;
+                }
+            }
+        }
+
+        int roomCount = roomList.Count();
+        for (int i = roomCount - 1; i > roomCount - purgeCount - 1; i--)
+        {
+            currentRoom = roomList[i];
+            removeList.Add(roomList[i]);
+            roomList.Remove(roomList[i]);
+
+            if (generationMode != GenerationMode.instantanious)
+            {
+                yield return Wait();
+            }
+        }
+
+        removeList = new();
+        doneList = roomList;
+        roomList = new();
+
+        if (generationMode != GenerationMode.instantanious)
+        {
+            yield return Wait();
+        }
+
+        StartCoroutine(PlaceWalls());
+
+    }
+
     IEnumerator PlaceWalls()
     {
         roomList = doneList;
@@ -150,14 +198,12 @@ public class DungeonGenerator : MonoBehaviour
                             }
                         }
 
-                        currentWall = overlap;
-
                         wallList.Add(overlap);
-                    }
 
-                    if (generationMode != GenerationMode.instantanious)
-                    {
-                        yield return Wait();
+                        if (generationMode != GenerationMode.instantanious)
+                        {
+                            yield return Wait();
+                        }
                     }
 
                 }
@@ -165,6 +211,8 @@ public class DungeonGenerator : MonoBehaviour
             }
             doneList.Add(room);
         }
+        currentRoom = new();
+        otherCurrentRoom = new();
 
         StartCoroutine(PlaceDoors());
 
@@ -249,8 +297,10 @@ public class DungeonGenerator : MonoBehaviour
             roomList = nextList;
             nextList = new List<RectInt>();
         }
+        lastArray = new RectInt[2];
+        currentRoom = new();
 
-        StartCoroutine(PlaceWalls());
+        StartCoroutine(PurgeRooms());
     }
     private void GenerateDungeon()
     {
@@ -262,16 +312,16 @@ public class DungeonGenerator : MonoBehaviour
     private void Clear()
     {
         StopAllCoroutines();
-        roomList = new List<RectInt>();
-        nextList = new List<RectInt>();
-        doneList = new List<RectInt>();
-        wallList = new List<RectInt>();
-        DoorList = new List<RectInt>();
+        roomList = new();
+        nextList = new();
+        doneList = new();
+        removeList = new();
+        wallList = new();
+        DoorList = new();
         lastArray = new RectInt[2];
         isCleared = true;
-        currentRoom = new RectInt();
-        otherCurrentRoom = new RectInt();
-        currentWall = new RectInt();
+        currentRoom = new();
+        otherCurrentRoom = new();
     }
 
     private void DrawDebug()
@@ -288,15 +338,19 @@ public class DungeonGenerator : MonoBehaviour
         {
             AlgorithmsUtils.DebugRectInt(room, Color.green);
         }
+        foreach (var room in removeList)
+        {
+            AlgorithmsUtils.DebugRectInt(room, Color.red);
+        }
 
-        if (DrawOverlaps)
+        if (drawOverlaps)
         {
             foreach (var wall in wallList)
             {
                 AlgorithmsUtils.DebugRectInt(wall, Color.blue);
             }
         }
-        if (DrawDoors)
+        if (drawDoors)
         {
             foreach (var door in DoorList)
             {
@@ -304,29 +358,15 @@ public class DungeonGenerator : MonoBehaviour
             }
         }
 
-        AlgorithmsUtils.DebugRectInt(currentRoom, Color.cyan);
+        AlgorithmsUtils.DebugRectInt(currentRoom, Color.yellow);
         AlgorithmsUtils.DebugRectInt(otherCurrentRoom, Color.magenta);
-        AlgorithmsUtils.DebugRectInt(currentWall, Color.cyan);
-        AlgorithmsUtils.DebugRectInt(lastArray[0], Color.yellow);
-        AlgorithmsUtils.DebugRectInt(lastArray[1], Color.yellow);
+        AlgorithmsUtils.DebugRectInt(lastArray[0], Color.cyan);
+        AlgorithmsUtils.DebugRectInt(lastArray[1], Color.cyan);
     }
 
 
     void Update()
     {
-        if (generationMode == GenerationMode.manual)
-        {
-            if (Input.GetKey(KeyCode.Space))
-            {
-                spacePressed = true;
-            }
-            else
-            {
-                spacePressed = false;
-            }
-        }
-
-
         if (isCleared)
         {
             outerRoomBounds = roomBounds;
