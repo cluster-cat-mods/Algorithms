@@ -222,16 +222,18 @@ public class DungeonGenerator : MonoBehaviour
     {
         foreach (var wall in wallList)
         {
-            RectInt door = wall;
+            if (wall.width * wall.height > 3 * overlapSize * overlapSize)
+            {
+                RectInt door = wall;
             if (wall.width > wall.height)
             {
                 door.width = wall.height;
-                door.x += wall.width / 2;
+                door.x += UnityEngine.Random.Range(door.width * 3, wall.width - door.width * 3) - door.width / 2;
             }
             else
             {
                 door.height = wall.width;
-                door.y += wall.height / 2;
+                door.y += UnityEngine.Random.Range(door.height * 3, wall.height - door.height * 3) - door.height / 2;
             }
             DoorList.Add(door);
 
@@ -239,6 +241,8 @@ public class DungeonGenerator : MonoBehaviour
             {
                 yield return Wait();
             }
+            }
+            
         }
     }
 

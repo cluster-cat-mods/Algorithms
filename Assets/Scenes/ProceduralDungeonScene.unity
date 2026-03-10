@@ -161,7 +161,7 @@ MonoBehaviour:
   purgeCount: 10
   drawOverlaps: 1
   drawDoors: 1
-  generationMode: 1
+  generationMode: 0
 --- !u!4 &171507656
 Transform:
   m_ObjectHideFlags: 0
