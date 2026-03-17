@@ -1,12 +1,8 @@
 using NaughtyAttributes;
-using Unity.VisualScripting;
 using UnityEngine;
 using System.Collections.Generic;
 using System.Collections;
-using Unity.PlasticSCM.Editor.WebApi;
 using System.Linq;
-using System.Runtime.CompilerServices;
-using UnityEditor;
 
 public class DungeonGenerator : MonoBehaviour
 {
@@ -29,7 +25,7 @@ public class DungeonGenerator : MonoBehaviour
         stepwise,
         manual
     }
-    [SerializeField] GenerationMode generationMode;
+    [SerializeField] private GenerationMode generationMode;
 
     private RectInt outerRoomBounds;
     private RectInt minSizeBounds;
@@ -91,7 +87,7 @@ public class DungeonGenerator : MonoBehaviour
     }
 
 
-    IEnumerator Wait()
+    private IEnumerator Wait()
     {
         if (generationMode == GenerationMode.stepwise)
         {
@@ -104,7 +100,7 @@ public class DungeonGenerator : MonoBehaviour
         }
     }
 
-    IEnumerator PurgeRooms()
+    private IEnumerator PurgeRooms()
     {
         roomList = doneList;
         doneList = new List<RectInt>();
@@ -152,7 +148,7 @@ public class DungeonGenerator : MonoBehaviour
 
     }
 
-    IEnumerator PlaceWalls()
+    private IEnumerator PlaceWalls()
     {
         roomList = doneList;
         doneList = new List<RectInt>();
@@ -218,7 +214,7 @@ public class DungeonGenerator : MonoBehaviour
 
     }
 
-    IEnumerator PlaceDoors()
+    private IEnumerator PlaceDoors()
     {
         foreach (var wall in wallList)
         {
@@ -228,12 +224,12 @@ public class DungeonGenerator : MonoBehaviour
             if (wall.width > wall.height)
             {
                 door.width = wall.height;
-                door.x += UnityEngine.Random.Range(door.width * 3, wall.width - door.width * 3) - door.width / 2;
+                door.x += Random.Range(door.width * 3, wall.width - door.width * 3) - door.width / 2;
             }
             else
             {
                 door.height = wall.width;
-                door.y += UnityEngine.Random.Range(door.height * 3, wall.height - door.height * 3) - door.height / 2;
+                door.y += Random.Range(door.height * 3, wall.height - door.height * 3) - door.height / 2;
             }
             DoorList.Add(door);
 
@@ -246,7 +242,7 @@ public class DungeonGenerator : MonoBehaviour
         }
     }
 
-    IEnumerator GeneratorCoroutine()
+    private IEnumerator GeneratorCoroutine()
     {
         isCleared = false;
         while (roomList.Count != 0)
