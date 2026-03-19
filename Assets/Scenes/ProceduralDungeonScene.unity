@@ -162,6 +162,7 @@ MonoBehaviour:
   drawOverlaps: 1
   drawDoors: 1
   generationMode: 0
+  searchAlgorithm: 0
 --- !u!4 &171507656
 Transform:
   m_ObjectHideFlags: 0
@@ -262,8 +263,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: -10}
+  m_LocalRotation: {x: 0.694798, y: 0.0032341324, z: -0.0031291093, w: 0.7191909}
+  m_LocalPosition: {x: 131.49646, y: 158.7547, z: 63.63467}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

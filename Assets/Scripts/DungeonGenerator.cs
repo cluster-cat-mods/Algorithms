@@ -2,7 +2,7 @@ using NaughtyAttributes;
 using UnityEngine;
 using System.Collections.Generic;
 using System.Collections;
-using System.Linq;
+using Random = UnityEngine.Random;
 
 public class DungeonGenerator : MonoBehaviour
 {
@@ -27,6 +27,13 @@ public class DungeonGenerator : MonoBehaviour
     }
     [SerializeField] private GenerationMode generationMode;
 
+    private enum SearchAlgorithm
+    {
+        BFS,
+        DFS
+    }
+    [SerializeField] private SearchAlgorithm searchAlgorithm;
+
     private RectInt outerRoomBounds;
     private RectInt minSizeBounds;
     private bool isCleared = true;
@@ -43,10 +50,12 @@ public class DungeonGenerator : MonoBehaviour
     private RectInt currentRoom;
     private RectInt otherCurrentRoom;
 
+    private Graph<RectInt> graph = new();
 
     [Button(text: "Start Dungeon Mitosis", enabledMode: EButtonEnableMode.Playmode)]
     private void StartGenerationButton()
     {
+        graph.Clear();
         GenerateDungeon();
     }
 
@@ -54,6 +63,7 @@ public class DungeonGenerator : MonoBehaviour
     private void ClearButton()
     {
         Clear();
+        graph.Clear();
     }
 
 
@@ -86,6 +96,69 @@ public class DungeonGenerator : MonoBehaviour
         return newRooms;
     }
 
+    private bool PlaceDoor(RectInt wallP, out RectInt doorOut)
+    {
+        if (wallP.width * wallP.height > 3 * overlapSize * overlapSize)
+        {
+            RectInt door = wallP;
+            if (wallP.width > wallP.height)
+            {
+                door.width = wallP.height;
+                door.x += Random.Range(door.width * 3, wallP.width - door.width * 3) - door.width / 2;
+            }
+            else
+            {
+                door.height = wallP.width;
+                door.y += Random.Range(door.height * 3, wallP.height - door.height * 3) - door.height / 2;
+            }
+            DoorList.Add(door);
+            doorOut = door;
+            return true;
+        }
+        else
+        {
+            doorOut = new();
+            return false;
+        }
+    }
+    
+    public void BreakCyclesBFS(RectInt startNode)
+    {
+        Queue<RectInt> queue = new Queue<RectInt>();
+        HashSet<RectInt> visited = new HashSet<RectInt>();
+        queue.Enqueue(startNode);
+        visited.Add(startNode);
+        while (queue.Count > 0)
+        {
+            RectInt v = queue.Dequeue();
+            
+            foreach (var edge in graph.GetNeighbors(v))
+            {
+                if (!visited.Contains(edge))
+                {
+                    queue.Enqueue(edge);
+                    visited.Add(edge);
+                }
+                else if (edge.size == new Vector2Int(overlapSize, overlapSize))
+                {
+                    RectInt[] neighbours = new RectInt[2];
+                    neighbours[0] = graph.GetNeighbors(edge)[0];
+                    neighbours[1] = graph.GetNeighbors(edge)[1];
+                    
+                    graph.RemoveNode(edge);
+
+                    if (!graph.CheckConnectivity())
+                    {
+                        graph.AddEdge(edge,  neighbours[0]);
+                        graph.AddEdge(edge,  neighbours[1]);
+                    }
+                }
+            }
+            
+        }
+        
+        
+    }
 
     private IEnumerator Wait()
     {
@@ -99,55 +172,7 @@ public class DungeonGenerator : MonoBehaviour
             yield return null;
         }
     }
-
-    private IEnumerator PurgeRooms()
-    {
-        roomList = doneList;
-        doneList = new List<RectInt>();
-
-        int sortInt = 1;
-        while (sortInt > 0)
-        {
-            sortInt = 0;
-            for (int i = 0; i < roomList.Count - 1; i++)
-            {
-                RectInt room1 = roomList[i];
-                RectInt room2 = roomList[i + 1];
-                if (room1.width * room1.height < room2.width * room2.height)
-                {
-                    roomList[i] = room2;
-                    roomList[i + 1] = room1;
-                    sortInt++;
-                }
-            }
-        }
-
-        int roomCount = roomList.Count();
-        for (int i = roomCount - 1; i > roomCount - purgeCount - 1; i--)
-        {
-            currentRoom = roomList[i];
-            removeList.Add(roomList[i]);
-            roomList.Remove(roomList[i]);
-
-            if (generationMode != GenerationMode.instantanious)
-            {
-                yield return Wait();
-            }
-        }
-
-        removeList = new();
-        doneList = roomList;
-        roomList = new();
-
-        if (generationMode != GenerationMode.instantanious)
-        {
-            yield return Wait();
-        }
-
-        StartCoroutine(PlaceWalls());
-
-    }
-
+    
     private IEnumerator PlaceWalls()
     {
         roomList = doneList;
@@ -193,9 +218,21 @@ public class DungeonGenerator : MonoBehaviour
                                 overlap.y += overlapSize / 2;
                             }
                         }
-
+                        
                         wallList.Add(overlap);
 
+                        if (generationMode != GenerationMode.instantanious)
+                        {
+                            yield return Wait();
+                        }
+                        
+                        bool placedDoor = PlaceDoor(overlap, out RectInt doorOut);
+                        if (placedDoor)
+                        {
+                            graph.AddEdge(doorOut, room);
+                            graph.AddEdge(doorOut, otherRoom);
+                        }
+                        
                         if (generationMode != GenerationMode.instantanious)
                         {
                             yield return Wait();
@@ -210,38 +247,8 @@ public class DungeonGenerator : MonoBehaviour
         currentRoom = new();
         otherCurrentRoom = new();
 
-        StartCoroutine(PlaceDoors());
-
     }
-
-    private IEnumerator PlaceDoors()
-    {
-        foreach (var wall in wallList)
-        {
-            if (wall.width * wall.height > 3 * overlapSize * overlapSize)
-            {
-                RectInt door = wall;
-            if (wall.width > wall.height)
-            {
-                door.width = wall.height;
-                door.x += Random.Range(door.width * 3, wall.width - door.width * 3) - door.width / 2;
-            }
-            else
-            {
-                door.height = wall.width;
-                door.y += Random.Range(door.height * 3, wall.height - door.height * 3) - door.height / 2;
-            }
-            DoorList.Add(door);
-
-            if (generationMode != GenerationMode.instantanious)
-            {
-                yield return Wait();
-            }
-            }
-            
-        }
-    }
-
+    
     private IEnumerator GeneratorCoroutine()
     {
         isCleared = false;
@@ -300,7 +307,20 @@ public class DungeonGenerator : MonoBehaviour
         lastArray = new RectInt[2];
         currentRoom = new();
 
-        StartCoroutine(PurgeRooms());
+        yield return StartCoroutine(PlaceWalls());
+
+        BreakCyclesBFS(graph.GetNodes()[0]);
+        
+        if (generationMode != GenerationMode.instantanious)
+        {
+            yield return Wait();
+        }
+        
+        if (graph.CheckConnectivity())
+        {
+            print("Graph fully connected");
+        }
+        
     }
     private void GenerateDungeon()
     {
@@ -358,13 +378,19 @@ public class DungeonGenerator : MonoBehaviour
             }
         }
 
+        foreach (var node in graph.GetNodes())
+        {
+            foreach (var edge in graph.GetNeighbors(node))
+            {
+                Debug.DrawLine(new Vector3(node.center.x, 0, node.center.y), new Vector3(edge.center.x, 0, edge.center.y), Color.white);
+            }
+        }
         AlgorithmsUtils.DebugRectInt(currentRoom, Color.yellow);
         AlgorithmsUtils.DebugRectInt(otherCurrentRoom, Color.magenta);
         AlgorithmsUtils.DebugRectInt(lastArray[0], Color.cyan);
         AlgorithmsUtils.DebugRectInt(lastArray[1], Color.cyan);
     }
-
-
+    
     void Update()
     {
         if (isCleared)
