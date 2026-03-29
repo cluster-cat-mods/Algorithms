@@ -13,7 +13,6 @@ public class DungeonGenerator : MonoBehaviour
     [SerializeField][Min(0)] private float minDivider;
     [SerializeField][Min(0)] private float maxDivider;
     [SerializeField][Min(0)] private float coroutineWaitDelay;
-    [SerializeField][Min(0)] private int purgeCount;
 
     [Header("Debug Settings")]
     [SerializeField] private bool drawOverlaps;
@@ -120,44 +119,6 @@ public class DungeonGenerator : MonoBehaviour
             doorOut = new();
             return false;
         }
-    }
-    
-    public void BreakCyclesBFS(RectInt startNode)
-    {
-        Queue<RectInt> queue = new Queue<RectInt>();
-        HashSet<RectInt> visited = new HashSet<RectInt>();
-        queue.Enqueue(startNode);
-        visited.Add(startNode);
-        while (queue.Count > 0)
-        {
-            RectInt v = queue.Dequeue();
-            
-            foreach (var edge in graph.GetNeighbors(v))
-            {
-                if (!visited.Contains(edge))
-                {
-                    queue.Enqueue(edge);
-                    visited.Add(edge);
-                }
-                else if (edge.size == new Vector2Int(overlapSize, overlapSize))
-                {
-                    RectInt[] neighbours = new RectInt[2];
-                    neighbours[0] = graph.GetNeighbors(edge)[0];
-                    neighbours[1] = graph.GetNeighbors(edge)[1];
-                    
-                    graph.RemoveNode(edge);
-
-                    if (!graph.CheckConnectivity())
-                    {
-                        graph.AddEdge(edge,  neighbours[0]);
-                        graph.AddEdge(edge,  neighbours[1]);
-                    }
-                }
-            }
-            
-        }
-        
-        
     }
 
     private IEnumerator Wait()
@@ -308,17 +269,29 @@ public class DungeonGenerator : MonoBehaviour
         currentRoom = new();
 
         yield return StartCoroutine(PlaceWalls());
-
-        BreakCyclesBFS(graph.GetNodes()[0]);
         
         if (generationMode != GenerationMode.instantanious)
         {
             yield return Wait();
         }
-        
-        if (graph.CheckConnectivity())
+
+        bool isConnected = false;
+        switch (searchAlgorithm)
         {
-            print("Graph fully connected");
+            case SearchAlgorithm.BFS:
+                isConnected = graph.CheckConnectivityBFS();
+                break;
+            case SearchAlgorithm.DFS:
+                isConnected = graph.CheckConnectivityDFS();
+                break;
+        }
+        if (isConnected)
+        {
+            print("Graph is fully connected");
+        }
+        else
+        {
+            print("Graph is not fully connected");
         }
         
     }

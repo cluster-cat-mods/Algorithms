@@ -86,9 +86,23 @@ public class Graph<T>
         }
     }
     
-    public bool CheckConnectivity()
+    public bool CheckConnectivityBFS()
     {
         int visitedCount = BFS(GetNodes()[0]).Count;
+        
+        if (GetNodeCount() == visitedCount)
+        {
+            return true;
+        }
+        else
+        {
+            return false;
+        }
+    }
+    
+    public bool CheckConnectivityDFS()
+    {
+        int visitedCount = DFS(GetNodes()[0]).Count;
         
         if (GetNodeCount() == visitedCount)
         {
@@ -125,7 +139,7 @@ public class Graph<T>
     }
     
     
-    public void DFS(T startNode)
+    public HashSet<T> DFS(T startNode)
     {
         Stack<T> stack = new Stack<T>();
         HashSet<T> visited = new HashSet<T>();
@@ -144,6 +158,9 @@ public class Graph<T>
                 }
             }
         }
+        
+        return new HashSet<T>(visited);
     }
-
+    
+    
 }
