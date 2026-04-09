@@ -1,7 +1,9 @@
+using System;
 using NaughtyAttributes;
 using UnityEngine;
 using System.Collections.Generic;
 using System.Collections;
+using Unity.AI.Navigation;
 using Random = UnityEngine.Random;
 
 public class DungeonGenerator : MonoBehaviour
@@ -17,6 +19,10 @@ public class DungeonGenerator : MonoBehaviour
     [Header("Debug Settings")]
     [SerializeField] private bool drawOverlaps;
     [SerializeField] private bool drawDoors;
+    
+    [Header("Dungeon Prefabs")]
+    [SerializeField] private GameObject wallPrefab;
+    [SerializeField] private GameObject floorPrefab;
 
     private enum GenerationMode
     {
@@ -43,19 +49,28 @@ public class DungeonGenerator : MonoBehaviour
     private List<RectInt> doneList = new();
     private List<RectInt> removeList  = new();
     private List<RectInt> wallList = new();
-    private List<RectInt> DoorList = new();
+    private List<RectInt> doorList = new();
     private RectInt[] lastArray = new RectInt[2];
 
     private RectInt currentRoom;
     private RectInt otherCurrentRoom;
 
     private Graph<RectInt> graph = new();
+    private NavMeshSurface navMeshSurface;
+    
+    private HashSet<Vector3> wallPositions = new HashSet<Vector3>();
 
     [Button(text: "Start Dungeon Mitosis", enabledMode: EButtonEnableMode.Playmode)]
     private void StartGenerationButton()
     {
         graph.Clear();
         GenerateDungeon();
+    }
+    
+    [Button(text: "Bake NavMesh", enabledMode:EButtonEnableMode.Playmode)]
+    private void BakeNavMesh()
+    {
+        navMeshSurface.BuildNavMesh();
     }
 
     [Button(text: "Clean The Slate", enabledMode: EButtonEnableMode.Playmode)]
@@ -64,7 +79,6 @@ public class DungeonGenerator : MonoBehaviour
         Clear();
         graph.Clear();
     }
-
 
     private RectInt[] SplitRoom(RectInt roomToSplitP, bool splitDirectionP) //O(1)
     {
@@ -110,7 +124,15 @@ public class DungeonGenerator : MonoBehaviour
                 door.height = wallP.width;
                 door.y += Random.Range(door.height * 3, wallP.height - door.height * 3) - door.height / 2;
             }
-            DoorList.Add(door);
+            doorList.Add(door);
+            for (int i = 0; i < door.width; i++)
+            {
+                for (int j = 0; j < door.height; j++)
+                {
+                    wallPositions.Add(new Vector3(door.x + i + 0.5f, 0, door.y + j + 0.5f));
+                }
+            }
+            
             doorOut = door;
             return true;
         }
@@ -120,17 +142,29 @@ public class DungeonGenerator : MonoBehaviour
             return false;
         }
     }
+    
+    private void BuildWall(Vector3 wall)
+    {
+        if (!wallPositions.Contains(wall))
+        {
+            Instantiate(wallPrefab, wall, Quaternion.identity, gameObject.transform);
+            wallPositions.Add(wall);
+        }
+    }
 
     private IEnumerator Wait() //O(1)
     {
-        if (generationMode == GenerationMode.stepwise)
+        switch (generationMode)
         {
-            yield return new WaitForSeconds(coroutineWaitDelay);
-        }
-        else if (generationMode == GenerationMode.manual)
-        {
-            yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
-            yield return null;
+            case GenerationMode.instantanious:
+                break;
+            case GenerationMode.stepwise:
+                yield return new WaitForSeconds(coroutineWaitDelay);
+                break;
+            case GenerationMode.manual:
+                yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
+                yield return null;
+                break;
         }
     } 
     
@@ -208,6 +242,64 @@ public class DungeonGenerator : MonoBehaviour
         currentRoom = new();
         otherCurrentRoom = new();
 
+    }
+
+    private IEnumerator BuildDungeon()
+    {
+        foreach (var pos in wallPositions)
+        {
+            Instantiate(floorPrefab, pos, floorPrefab.transform.rotation, gameObject.transform);
+        }
+        
+        foreach (var room in roomList)
+        {
+            int x = room.width;
+            int y = room.height;
+
+            for (int i = 1; i < x - 1; i++)
+            {
+                for (int j = 1; j < y - 1; j++)
+                {
+                    Instantiate(floorPrefab, new Vector3(room.x + i + 0.5f, 0, room.y + j + 0.5f), floorPrefab.transform.rotation, gameObject.transform);
+                    
+                    if (generationMode != GenerationMode.instantanious)
+                    {
+                        yield return Wait();
+                    }
+                }
+                
+            }
+            
+            for (int i = 0; i < x; i++)
+            {
+                Vector3 wallPos1 = new Vector3(room.x + i + 0.5f, 0, room.y + y - 0.5f);
+                BuildWall(wallPos1);
+                Vector3 wallPos2 = new Vector3(room.x + i + 0.5f, 0, room.y + 0.5f);
+                BuildWall(wallPos2);
+                
+                if (generationMode != GenerationMode.instantanious)
+                {
+                    yield return Wait();
+                }
+
+            }
+
+            for (int i = 1; i < y - 1; i++)
+            {
+                Vector3 wallpos3 = new Vector3(room.x + 0.5f, 0, room.y + i + 0.5f);
+                BuildWall(wallpos3);
+                Vector3 wallPos4 = new Vector3(room.x + x - 0.5f, 0, room.y + i + 0.5f);
+                BuildWall(wallPos4);
+
+                if (generationMode != GenerationMode.instantanious)
+                {
+                    yield return Wait();
+                }
+
+            }
+
+        }
+        
     }
     
     private IEnumerator GeneratorCoroutine() //O(n^2)
@@ -294,6 +386,9 @@ public class DungeonGenerator : MonoBehaviour
             print("Graph is not fully connected");
         }
         
+        yield return StartCoroutine(BuildDungeon());
+        BakeNavMesh();
+        
     }
     private void GenerateDungeon()
     {
@@ -310,11 +405,17 @@ public class DungeonGenerator : MonoBehaviour
         doneList = new();
         removeList = new();
         wallList = new();
-        DoorList = new();
+        doorList = new();
         lastArray = new RectInt[2];
         isCleared = true;
         currentRoom = new();
         otherCurrentRoom = new();
+        wallPositions = new();
+
+        foreach (Transform child in transform)
+        {
+            Destroy(child.gameObject);
+        }
     }
 
     private void DrawDebug()
@@ -345,7 +446,7 @@ public class DungeonGenerator : MonoBehaviour
         }
         if (drawDoors)
         {
-            foreach (var door in DoorList)
+            foreach (var door in doorList)
             {
                 AlgorithmsUtils.DebugRectInt(door, Color.cyan);
             }
@@ -364,6 +465,10 @@ public class DungeonGenerator : MonoBehaviour
         AlgorithmsUtils.DebugRectInt(lastArray[1], Color.cyan);
     }
     
+    private void Start()
+    {
+        navMeshSurface = FindObjectOfType<NavMeshSurface>();
+    }
     void Update()
     {
         if (isCleared)
