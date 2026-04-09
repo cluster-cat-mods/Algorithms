@@ -66,7 +66,7 @@ public class DungeonGenerator : MonoBehaviour
     }
 
 
-    private RectInt[] SplitRoom(RectInt roomToSplitP, bool splitDirectionP)
+    private RectInt[] SplitRoom(RectInt roomToSplitP, bool splitDirectionP) //O(1)
     {
         RectInt[] newRooms = new RectInt[2]
         {
@@ -95,7 +95,7 @@ public class DungeonGenerator : MonoBehaviour
         return newRooms;
     }
 
-    private bool PlaceDoor(RectInt wallP, out RectInt doorOut)
+    private bool PlaceDoor(RectInt wallP, out RectInt doorOut) //O(1)
     {
         if (wallP.width * wallP.height > 3 * overlapSize * overlapSize)
         {
@@ -121,7 +121,7 @@ public class DungeonGenerator : MonoBehaviour
         }
     }
 
-    private IEnumerator Wait()
+    private IEnumerator Wait() //O(1)
     {
         if (generationMode == GenerationMode.stepwise)
         {
@@ -132,9 +132,9 @@ public class DungeonGenerator : MonoBehaviour
             yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
             yield return null;
         }
-    }
+    } 
     
-    private IEnumerator PlaceWalls()
+    private IEnumerator PlaceWalls() //O(n^2)
     {
         roomList = doneList;
         doneList = new List<RectInt>();
@@ -210,7 +210,7 @@ public class DungeonGenerator : MonoBehaviour
 
     }
     
-    private IEnumerator GeneratorCoroutine()
+    private IEnumerator GeneratorCoroutine() //O(n^2)
     {
         isCleared = false;
         while (roomList.Count != 0)
