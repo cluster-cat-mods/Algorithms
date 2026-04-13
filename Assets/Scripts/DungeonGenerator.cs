@@ -38,8 +38,7 @@ public class DungeonGenerator : MonoBehaviour
         DFS
     }
     [SerializeField] private SearchAlgorithm searchAlgorithm;
-
-    private RectInt outerRoomBounds;
+    
     private RectInt minSizeBounds;
     private bool isCleared = true;
     private bool spacePressed;
@@ -388,6 +387,9 @@ public class DungeonGenerator : MonoBehaviour
         
         yield return StartCoroutine(BuildDungeon());
         BakeNavMesh();
+        Debug.Log(doorList.Count);
+        Debug.Log(roomList.Count + doorList.Count);
+        Debug.Log(graph.GetNodeCount());
         
     }
     private void GenerateDungeon()
@@ -469,14 +471,10 @@ public class DungeonGenerator : MonoBehaviour
     {
         navMeshSurface = FindObjectOfType<NavMeshSurface>();
     }
-    void Update()
+    private void Update()
     {
         if (isCleared)
         {
-            outerRoomBounds = roomBounds;
-            outerRoomBounds.size += new Vector2Int(overlapSize, overlapSize) * 2;
-            outerRoomBounds.position -= new Vector2Int(overlapSize, overlapSize);
-
             minSizeBounds = new RectInt(roomBounds.position, new Vector2Int(minSize, minSize));
 
             AlgorithmsUtils.DebugRectInt(roomBounds, Color.yellow);
@@ -484,8 +482,22 @@ public class DungeonGenerator : MonoBehaviour
         }
 
         DrawDebug();
-        AlgorithmsUtils.DebugRectInt(outerRoomBounds, Color.yellow);
         
     }
 
+
+    public RectInt GetDungeonBounds()
+    {
+        return roomBounds;
+    }
+
+    public List<RectInt> GetDungeonRooms()
+    {
+        return roomList;
+    }
+    
+    public List<RectInt> GetDungeonDoors()
+    {
+        return doorList;
+    }
 }
