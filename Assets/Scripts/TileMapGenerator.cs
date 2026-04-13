@@ -6,7 +6,7 @@ using System.Collections.Generic;
 public class TileMapGenerator : MonoBehaviour
 {
     private DungeonGenerator _dungeonGenerator;
-    private int [,] _tileMap;
+    private int[,] _tileMap;
     
     private void Start()
     {
@@ -16,33 +16,28 @@ public class TileMapGenerator : MonoBehaviour
     [Button]
     public void GenerateTileMap()
     {
-        if (_tileMap == null)
+        if (_dungeonGenerator == null)
         {
             _dungeonGenerator = GetComponent<DungeonGenerator>();
         }
-        int [,] tileMap = new int[_dungeonGenerator.GetDungeonBounds().height, _dungeonGenerator.GetDungeonBounds().width];
-        int rows = tileMap.GetLength(0);
-        int cols = tileMap.GetLength(1);
-		
-        //Fill the map with empty spaces
-        for (int r = 0; r < rows; r++)
+        int[,] tileMap = new int[_dungeonGenerator.GetDungeonBounds().height, _dungeonGenerator.GetDungeonBounds().width];
+        
+        for (int r = 0; r < tileMap.GetLength(0); r++)
         {
-            for (int c = 0; c < cols; c++)
+            for (int c = 0; c < tileMap.GetLength(1); c++)
             {
                 tileMap[r, c] = 0;
             }
         }
         
-        
-        //Draw the rooms
         foreach (var room in _dungeonGenerator.GetDungeonRooms())
         {
             AlgorithmsUtils.FillRectangleOutline(tileMap, room, 1);
         }
-        //Draw the doors
+
         foreach (var door in _dungeonGenerator.GetDungeonDoors())
         {
-            AlgorithmsUtils.FillRectangleOutline(tileMap, door, 1);
+            AlgorithmsUtils.FillRectangleOutline(tileMap, door, 0);
         }   
         
         _tileMap = tileMap;
@@ -75,7 +70,7 @@ public class TileMapGenerator : MonoBehaviour
     
     public int[,] GetTileMap()
     {
-        return _tileMap.Clone() as int[,];
+        return _tileMap;
     }
     
     [Button]

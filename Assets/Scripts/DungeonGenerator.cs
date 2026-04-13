@@ -363,7 +363,7 @@ public class DungeonGenerator : MonoBehaviour
             print("Graph is not fully connected");
         }
         
-        yield return StartCoroutine(BuildDungeon());
+        //yield return StartCoroutine(BuildDungeon());
         BakeNavMesh();
         Debug.Log(doorList.Count);
         Debug.Log(roomList.Count + doorList.Count);
@@ -478,6 +478,10 @@ public class DungeonGenerator : MonoBehaviour
     public List<RectInt> GetDungeonRooms()
     {
         return roomList;
+    }
+    public List<RectInt> GetDungeonWalls()
+    {
+        return wallList;
     }
     
     public List<RectInt> GetDungeonDoors()

@@ -129,6 +129,8 @@ GameObject:
   m_Component:
   - component: {fileID: 171507656}
   - component: {fileID: 171507655}
+  - component: {fileID: 171507657}
+  - component: {fileID: 171507658}
   m_Layer: 0
   m_Name: DungeonGenerator
   m_TagString: Untagged
@@ -179,6 +181,47 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &171507657
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 171507654}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 675374af3aad76941a51d81e99d45989, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &171507658
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 171507654}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe99a1dcc53c21f489c8705bf03c825b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  prefabs:
+  - {fileID: 3204687337251383887, guid: ee2ec93b0f8db314d99c5c4ca581bc18, type: 3}
+  - {fileID: 5030216813126683104, guid: e33a7699cbf2ac441b511ab59f6078d8, type: 3}
+  - {fileID: 1929578581665396683, guid: cf01063069e735648ab8a1c748d2da83, type: 3}
+  - {fileID: 6836559720073715965, guid: c6f83813070bea041a9a0e107ab51f59, type: 3}
+  - {fileID: 4826982777467161412, guid: bab40014c6bafe441b1a47834f863221, type: 3}
+  - {fileID: 7514916297929841920, guid: 931432e0665eb58469d2485b15077dc0, type: 3}
+  - {fileID: 5837973933431875862, guid: 76bb09cb4c27d8a4696214dce0326bdd, type: 3}
+  - {fileID: 6898582374593550339, guid: ae8cbe638b9f7074dbc7244fb3c26600, type: 3}
+  - {fileID: 5967930082345930632, guid: a9b3b91ceb6f1134ca74cce01b6a78a8, type: 3}
+  - {fileID: 5837973933431875862, guid: 76bb09cb4c27d8a4696214dce0326bdd, type: 3}
+  - {fileID: 4102568016840167935, guid: 2845a60bcd2f5514e93bad2c324f8d31, type: 3}
+  - {fileID: 3536731398422851134, guid: 1baa95304ce7d1c459443df8de1457e8, type: 3}
+  - {fileID: 4826982777467161412, guid: bab40014c6bafe441b1a47834f863221, type: 3}
+  - {fileID: 5853187014843131501, guid: 272fb9cc01e08f247b43f7e6c38dfdfb, type: 3}
+  - {fileID: 1040310750116940119, guid: 988bdb5b8c8e5684f82e8aa72c31960a, type: 3}
+  - {fileID: 5837973933431875862, guid: 76bb09cb4c27d8a4696214dce0326bdd, type: 3}
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
