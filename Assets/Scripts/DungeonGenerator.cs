@@ -39,45 +39,23 @@ public class DungeonGenerator : MonoBehaviour
     }
     [SerializeField] private SearchAlgorithm searchAlgorithm;
     
-    private RectInt minSizeBounds;
     private bool isCleared = true;
     private bool spacePressed;
 
     private List<RectInt> roomList = new();
     private List<RectInt> nextList = new();
     private List<RectInt> doneList = new();
-    private List<RectInt> removeList  = new();
     private List<RectInt> wallList = new();
     private List<RectInt> doorList = new();
     private RectInt[] lastArray = new RectInt[2];
-
+    private HashSet<Vector3> wallPositions = new HashSet<Vector3>();
+    
     private RectInt currentRoom;
     private RectInt otherCurrentRoom;
 
     private Graph<RectInt> graph = new();
     private NavMeshSurface navMeshSurface;
     
-    private HashSet<Vector3> wallPositions = new HashSet<Vector3>();
-
-    [Button(text: "Start Dungeon Mitosis", enabledMode: EButtonEnableMode.Playmode)]
-    private void StartGenerationButton()
-    {
-        graph.Clear();
-        GenerateDungeon();
-    }
-    
-    [Button(text: "Bake NavMesh", enabledMode:EButtonEnableMode.Playmode)]
-    private void BakeNavMesh()
-    {
-        navMeshSurface.BuildNavMesh();
-    }
-
-    [Button(text: "Clean The Slate", enabledMode: EButtonEnableMode.Playmode)]
-    private void ClearButton()
-    {
-        Clear();
-        graph.Clear();
-    }
 
     private RectInt[] SplitRoom(RectInt roomToSplitP, bool splitDirectionP) //O(1)
     {
@@ -392,6 +370,8 @@ public class DungeonGenerator : MonoBehaviour
         Debug.Log(graph.GetNodeCount());
         
     }
+    
+    [Button]
     private void GenerateDungeon()
     {
         Clear();
@@ -399,13 +379,13 @@ public class DungeonGenerator : MonoBehaviour
         StartCoroutine(GeneratorCoroutine());
     }
 
+    [Button]
     private void Clear()
     {
         StopAllCoroutines();
         roomList = new();
         nextList = new();
         doneList = new();
-        removeList = new();
         wallList = new();
         doorList = new();
         lastArray = new RectInt[2];
@@ -414,10 +394,18 @@ public class DungeonGenerator : MonoBehaviour
         otherCurrentRoom = new();
         wallPositions = new();
 
+        graph.Clear();
+        
         foreach (Transform child in transform)
         {
             Destroy(child.gameObject);
         }
+    }
+    
+    [Button]
+    private void BakeNavMesh()
+    {
+        navMeshSurface.BuildNavMesh();
     }
 
     private void DrawDebug()
@@ -433,10 +421,6 @@ public class DungeonGenerator : MonoBehaviour
         foreach (var room in doneList)
         {
             AlgorithmsUtils.DebugRectInt(room, Color.green);
-        }
-        foreach (var room in removeList)
-        {
-            AlgorithmsUtils.DebugRectInt(room, Color.red);
         }
 
         if (drawOverlaps)
@@ -475,9 +459,9 @@ public class DungeonGenerator : MonoBehaviour
     {
         if (isCleared)
         {
-            minSizeBounds = new RectInt(roomBounds.position, new Vector2Int(minSize, minSize));
-
             AlgorithmsUtils.DebugRectInt(roomBounds, Color.yellow);
+
+            RectInt minSizeBounds = new RectInt(roomBounds.position, new Vector2Int(minSize, minSize));
             AlgorithmsUtils.DebugRectInt(minSizeBounds, Color.yellow);
         }
 
