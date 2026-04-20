@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using NaughtyAttributes;
 
@@ -36,7 +37,18 @@ public class DungeonBuilder : MonoBehaviour
             }
         }
 
+        foreach (var door in _dungeonGenerator.GetDungeonDoors())
+        {
+            for (int r = -1; r < door.height; r++)
+            {
+                for (int c = -1; c < door.width; c++)
+                {
+                    BuildTile(door.position.y + r, door.position.x + c);
+                }
+            }
+        }
+
     }
-    
-    
+
+
 }

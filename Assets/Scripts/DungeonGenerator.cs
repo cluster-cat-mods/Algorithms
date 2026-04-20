@@ -47,7 +47,6 @@ public class DungeonGenerator : MonoBehaviour
     private List<RectInt> wallList = new();
     private List<RectInt> doorList = new();
     private RectInt[] lastArray = new RectInt[2];
-    private HashSet<Vector3> wallPositions = new HashSet<Vector3>();
     
     private RectInt currentRoom;
     private RectInt otherCurrentRoom;
@@ -101,13 +100,6 @@ public class DungeonGenerator : MonoBehaviour
                 door.y += Random.Range(door.height * 3, wallP.height - door.height * 3) - door.height / 2;
             }
             doorList.Add(door);
-            for (int i = 0; i < door.width; i++)
-            {
-                for (int j = 0; j < door.height; j++)
-                {
-                    wallPositions.Add(new Vector3(door.x + i + 0.5f, 0, door.y + j + 0.5f));
-                }
-            }
             
             doorOut = door;
             return true;
@@ -116,15 +108,6 @@ public class DungeonGenerator : MonoBehaviour
         {
             doorOut = new();
             return false;
-        }
-    }
-    
-    private void BuildWall(Vector3 wall)
-    {
-        if (!wallPositions.Contains(wall))
-        {
-            Instantiate(wallPrefab, wall, Quaternion.identity, gameObject.transform);
-            wallPositions.Add(wall);
         }
     }
 
@@ -219,64 +202,7 @@ public class DungeonGenerator : MonoBehaviour
         otherCurrentRoom = new();
 
     }
-
-    private IEnumerator BuildDungeon()
-    {
-        foreach (var pos in wallPositions)
-        {
-            Instantiate(floorPrefab, pos, floorPrefab.transform.rotation, gameObject.transform);
-        }
-        
-        foreach (var room in roomList)
-        {
-            int x = room.width;
-            int y = room.height;
-
-            for (int i = 1; i < x - 1; i++)
-            {
-                for (int j = 1; j < y - 1; j++)
-                {
-                    Instantiate(floorPrefab, new Vector3(room.x + i + 0.5f, 0, room.y + j + 0.5f), floorPrefab.transform.rotation, gameObject.transform);
-                    
-                    if (generationMode != GenerationMode.instantanious)
-                    {
-                        yield return Wait();
-                    }
-                }
-                
-            }
-            
-            for (int i = 0; i < x; i++)
-            {
-                Vector3 wallPos1 = new Vector3(room.x + i + 0.5f, 0, room.y + y - 0.5f);
-                BuildWall(wallPos1);
-                Vector3 wallPos2 = new Vector3(room.x + i + 0.5f, 0, room.y + 0.5f);
-                BuildWall(wallPos2);
-                
-                if (generationMode != GenerationMode.instantanious)
-                {
-                    yield return Wait();
-                }
-
-            }
-
-            for (int i = 1; i < y - 1; i++)
-            {
-                Vector3 wallpos3 = new Vector3(room.x + 0.5f, 0, room.y + i + 0.5f);
-                BuildWall(wallpos3);
-                Vector3 wallPos4 = new Vector3(room.x + x - 0.5f, 0, room.y + i + 0.5f);
-                BuildWall(wallPos4);
-
-                if (generationMode != GenerationMode.instantanious)
-                {
-                    yield return Wait();
-                }
-
-            }
-
-        }
-        
-    }
+    
     
     private IEnumerator GeneratorCoroutine() //O(n^2)
     {
@@ -362,7 +288,6 @@ public class DungeonGenerator : MonoBehaviour
             print("Graph is not fully connected");
         }
         
-        //yield return StartCoroutine(BuildDungeon());
         BakeNavMesh();
         Debug.Log(doorList.Count);
         Debug.Log(roomList.Count + doorList.Count);
@@ -391,7 +316,6 @@ public class DungeonGenerator : MonoBehaviour
         isCleared = true;
         currentRoom = new();
         otherCurrentRoom = new();
-        wallPositions = new();
 
         graph.Clear();
         

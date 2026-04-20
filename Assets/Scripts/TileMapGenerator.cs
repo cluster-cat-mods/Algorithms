@@ -7,6 +7,7 @@ public class TileMapGenerator : MonoBehaviour
 {
     private DungeonGenerator _dungeonGenerator;
     private int[,] _tileMap;
+    [SerializeField] private bool drawTileMap = false;
     
     private void Start()
     {
@@ -79,5 +80,24 @@ public class TileMapGenerator : MonoBehaviour
         Debug.Log(ToString(true));
     }
     
+    private void OnDrawGizmos()
+    {
+        if (_tileMap == null || !drawTileMap) return;
+        for (int r = 0; r < _tileMap.GetLength(0); r++)
+        {
+            for (int c = 0; c < _tileMap.GetLength(1); c++)
+            {
+                if (_tileMap[r, c] == 1)
+                {
+                    Gizmos.color = Color.red;
+                }
+                else
+                {
+                    Gizmos.color = Color.green;
+                }
+                Gizmos.DrawCube(new Vector3(c,0,r), new Vector3(0.8f,0.8f,0.8f));
+            }
+        }
+    }
     
 }
