@@ -52,7 +52,6 @@ public class DungeonGenerator : MonoBehaviour
     private RectInt otherCurrentRoom;
 
     private Graph<RectInt> graph = new();
-    private NavMeshSurface navMeshSurface;
     
 
     private RectInt[] SplitRoom(RectInt roomToSplitP, bool splitDirectionP) //O(1)
@@ -288,7 +287,6 @@ public class DungeonGenerator : MonoBehaviour
             print("Graph is not fully connected");
         }
         
-        BakeNavMesh();
         Debug.Log(doorList.Count);
         Debug.Log(roomList.Count + doorList.Count);
         Debug.Log(graph.GetNodeCount());
@@ -323,12 +321,6 @@ public class DungeonGenerator : MonoBehaviour
         {
             Destroy(child.gameObject);
         }
-    }
-    
-    [Button]
-    private void BakeNavMesh()
-    {
-        navMeshSurface.BuildNavMesh();
     }
 
     private void DrawDebug()
@@ -374,10 +366,6 @@ public class DungeonGenerator : MonoBehaviour
         AlgorithmsUtils.DebugRectInt(lastArray[1], Color.cyan);
     }
     
-    private void Start()
-    {
-        navMeshSurface = FindObjectOfType<NavMeshSurface>();
-    }
     private void Update()
     {
         if (isCleared)

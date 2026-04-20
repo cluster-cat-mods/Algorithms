@@ -1,7 +1,5 @@
 using UnityEngine;
 using NaughtyAttributes;
-using System.Text;
-using System.Collections.Generic;
 
 public class TileMapGenerator : MonoBehaviour
 {
@@ -44,40 +42,9 @@ public class TileMapGenerator : MonoBehaviour
         _tileMap = tileMap;
     }
     
-    public string ToString(bool flip)
-    {
-        if (_tileMap == null) return "Tile map not generated yet.";
-        
-        int rows = _tileMap.GetLength(0);
-        int cols = _tileMap.GetLength(1);
-        
-        var sb = new StringBuilder();
-    
-        int start = flip ? rows - 1 : 0;
-        int end = flip ? -1 : rows;
-        int step = flip ? -1 : 1;
-
-        for (int i = start; i != end; i += step)
-        {
-            for (int j = 0; j < cols; j++)
-            {
-                sb.Append((_tileMap[i, j]==0?'0':'#')); //Replaces 1 with '#' making it easier to visualize
-            }
-            sb.AppendLine();
-        }
-    
-        return sb.ToString();
-    }
-    
     public int[,] GetTileMap()
     {
         return _tileMap;
-    }
-    
-    [Button]
-    public void PrintTileMap()
-    {
-        Debug.Log(ToString(true));
     }
     
     private void OnDrawGizmos()

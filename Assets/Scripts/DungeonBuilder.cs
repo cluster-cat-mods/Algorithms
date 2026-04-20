@@ -1,18 +1,23 @@
 using System;
 using UnityEngine;
 using NaughtyAttributes;
+using Unity.AI.Navigation;
 
 public class DungeonBuilder : MonoBehaviour
 {
     [SerializeField] private GameObject[] prefabs = new GameObject[16];
+    
     private TileMapGenerator _tileMapGenerator;
-    private DungeonGenerator _dungeonGenerator;
     private int[,] _tileMap;
+    private DungeonGenerator _dungeonGenerator;
+    private NavMeshSurface _navMeshSurface;
+
 
     private void Start()
     {
         _tileMapGenerator = GetComponent<TileMapGenerator>();
         _dungeonGenerator = GetComponent<DungeonGenerator>();
+        _navMeshSurface = FindObjectOfType<NavMeshSurface>();
     }
 
     private void BuildTile(int row,  int col)
@@ -47,6 +52,8 @@ public class DungeonBuilder : MonoBehaviour
                 }
             }
         }
+        
+        _navMeshSurface.BuildNavMesh();
 
     }
 
