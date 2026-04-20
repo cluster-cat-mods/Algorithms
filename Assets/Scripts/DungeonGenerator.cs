@@ -119,7 +119,7 @@ public class DungeonGenerator : MonoBehaviour
         return false;
     }
 
-    private IEnumerator Wait() //O(1)
+    public IEnumerator Wait() //O(1)
     {
         switch (generationMode)
         {

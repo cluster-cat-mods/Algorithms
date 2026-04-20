@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using NaughtyAttributes;
 using Unity.AI.Navigation;
@@ -6,6 +8,13 @@ using Unity.AI.Navigation;
 public class DungeonBuilder : MonoBehaviour
 {
     [SerializeField] private GameObject[] prefabs = new GameObject[16];
+    private enum GenerationMode
+    {
+        instantanious,
+        stepwise,
+        manual
+    }
+    [SerializeField] private GenerationMode generationMode;
     
     private TileMapGenerator _tileMapGenerator;
     private int[,] _tileMap;
@@ -31,27 +40,49 @@ public class DungeonBuilder : MonoBehaviour
         
         foreach (var room in _dungeonGenerator.GetDungeonRooms())
         {
-            for (int r = 0; r < room.height - 1; r++)
-            {
-                for (int c = 0; c < room.width - 1; c++)
-                {
-                    BuildTile(room.position.y + r, room.position.x + c);
-                }
-            }
+            StartCoroutine(FillRoom(room));
         }
 
         foreach (var door in _dungeonGenerator.GetDungeonDoors())
         {
-            for (int r = -1; r < door.height; r++)
-            {
-                for (int c = -1; c < door.width; c++)
-                {
-                    BuildTile(door.position.y + r, door.position.x + c);
-                }
-            }
+            StartCoroutine(FillDoor(door));
         }
 
     }
 
+    private IEnumerator FillRoom(RectInt roomP)
+    {
+        for (int r = 0; r < roomP.height - 1; r++)
+        {
+            for (int c = 0; c < roomP.width - 1; c++)
+            {
+                BuildTile(roomP.position.y + r, roomP.position.x + c);
 
+                if (generationMode != GenerationMode.instantanious)
+                {
+                    yield return _dungeonGenerator.Wait();
+                }
+            }
+        }
+        
+    }
+
+    private IEnumerator FillDoor(RectInt doorP)
+    {
+        for (int r = -1; r < doorP.height; r++)
+        {
+            for (int c = -1; c < doorP.width; c++)
+            {
+                BuildTile(doorP.position.y + r, doorP.position.x + c);
+                
+                if (generationMode != GenerationMode.instantanious)
+                {
+                    yield return _dungeonGenerator.Wait();
+                }
+            }
+        }
+        
+    }
+
+    
 }
