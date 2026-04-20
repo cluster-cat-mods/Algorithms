@@ -35,19 +35,8 @@ public class DungeonBuilder : MonoBehaviour
                 }
             }
         }
-        
-        /*
-        for (int r = 0; r < _tileMap.GetLength(0) ; r++)
-        {
-            for (int c = 0; c < _tileMap.GetLength(1); c++)
-            {
-                if (_tileMap[r, c] == 1)
-                {
-                    Instantiate(prefabs[0], new Vector3(c, 0, r), Quaternion.identity, transform);
-                }
-            }
-        }
-        */
 
     }
+    
+    
 }

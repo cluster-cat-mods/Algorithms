@@ -10,7 +10,6 @@ public class DungeonGenerator : MonoBehaviour
 {
     [Header("Generation Settings")]
     [SerializeField] private RectInt roomBounds = new RectInt(0, 0, 100, 50);
-    [SerializeField][Min(0)] private int overlapSize;
     [SerializeField][Min(0)] private int minSize;
     [SerializeField][Min(0)] private float minDivider;
     [SerializeField][Min(0)] private float maxDivider;
@@ -88,7 +87,7 @@ public class DungeonGenerator : MonoBehaviour
 
     private bool PlaceDoor(RectInt wallP, out RectInt doorOut) //O(1)
     {
-        if (wallP.width * wallP.height > 3 * overlapSize * overlapSize)
+        if (wallP.width * wallP.height > 3 * 2*2)
         {
             RectInt door = wallP;
             if (wallP.width > wallP.height)
@@ -155,7 +154,7 @@ public class DungeonGenerator : MonoBehaviour
             currentRoom = room;
 
             RectInt biggerRoom = roomList[i];
-            biggerRoom.size += new Vector2Int(overlapSize, overlapSize);
+            biggerRoom.size += new Vector2Int(2, 2);
 
             for (int j = 0; j < roomList.Count; j++)
             {
@@ -166,28 +165,28 @@ public class DungeonGenerator : MonoBehaviour
 
                     RectInt overlap = AlgorithmsUtils.Intersect(biggerRoom, otherRoom);
 
-                    if (overlap.width > overlapSize || overlap.height > overlapSize)
+                    if (overlap.width > 2 || overlap.height > 2)
                     {
                         if (overlap.height > overlap.width)
                         {
                             if (room.x < otherRoom.x)
                             {
-                                overlap.x -= overlapSize / 2;
+                                overlap.x -= 2 / 2;
                             }
                             else
                             {
-                                overlap.x += overlapSize / 2;
+                                overlap.x += 2 / 2;
                             }
                         }
                         else if (overlap.width > overlap.height)
                         {
                             if (room.y < otherRoom.y)
                             {
-                                overlap.y -= overlapSize / 2;
+                                overlap.y -= 2 / 2;
                             }
                             else if (room.y > otherRoom.y)
                             {
-                                overlap.y += overlapSize / 2;
+                                overlap.y += 2 / 2;
                             }
                         }
                         
