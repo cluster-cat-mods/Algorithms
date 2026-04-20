@@ -4,6 +4,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using System.Collections;
 using Unity.AI.Navigation;
+using UnityEngine.AI;
 using Random = UnityEngine.Random;
 
 public class DungeonGenerator : MonoBehaviour
@@ -11,8 +12,7 @@ public class DungeonGenerator : MonoBehaviour
     [Header("Generation Settings")]
     [SerializeField] private RectInt roomBounds = new RectInt(0, 0, 100, 50);
     [SerializeField][Min(0)] private int minSize;
-    [SerializeField][Min(0)] private float minDivider;
-    [SerializeField][Min(0)] private float maxDivider;
+    [SerializeField][Min(2)] private float divisionRange;
     [SerializeField][Min(0)] private float coroutineWaitDelay;
 
     [Header("Debug Settings")]
@@ -48,19 +48,34 @@ public class DungeonGenerator : MonoBehaviour
     private RectInt _otherCurrentRoom;
 
     private Graph<RectInt> _graph = new();
-    
+    private NavMeshSurface _navMeshSurface;
 
-    private RectInt[] SplitRoom(RectInt roomToSplitP, bool splitDirectionP) //O(1)
+    private void Start()
     {
+        _navMeshSurface = GetComponent<NavMeshSurface>();
+    }
+
+    private RectInt[] SplitRoom(RectInt roomToSplitP) //O(1)
+    {
+        bool splitDirection;
+        if (roomToSplitP.width / 2 < minSize || roomToSplitP.height / 2 < minSize)
+        {
+            splitDirection = !(roomToSplitP.width / 2 < minSize);
+        }
+        else
+        {
+            splitDirection = Random.Range(0, 2) == 1;
+        }
+        
         RectInt[] newRooms = new RectInt[2]
         {
             new (roomToSplitP.position, roomToSplitP.size),
             new (roomToSplitP.position, roomToSplitP.size)
         };
 
-        float divider = Random.Range(minDivider, maxDivider);
+        float divider = Random.Range(2, divisionRange);
 
-        if (splitDirectionP)
+        if (splitDirection)
         {
             newRooms[0].width = Mathf.RoundToInt(newRooms[0].width / divider);
             newRooms[0].width = Mathf.Max(newRooms[0].width, minSize);
@@ -99,11 +114,9 @@ public class DungeonGenerator : MonoBehaviour
             doorOut = door;
             return true;
         }
-        else
-        {
-            doorOut = new();
-            return false;
-        }
+
+        doorOut = new();
+        return false;
     }
 
     private IEnumerator Wait() //O(1)
@@ -179,10 +192,8 @@ public class DungeonGenerator : MonoBehaviour
 
     }
     
-    
     private IEnumerator GeneratorCoroutine() //O(n^2)
     {
-        _isCleared = false;
         while (_roomList.Count != 0)
         {
             foreach (RectInt room in _roomList)
@@ -193,38 +204,22 @@ public class DungeonGenerator : MonoBehaviour
                 {
                     yield return Wait();
                 }
-
-                bool splitDirection;
+                
                 if (room.width / 2 < minSize && room.height / 2 < minSize)
                 {
                     _doneList.Add(room);
                 }
                 else
                 {
-                    if (room.width / 2 < minSize)
-                    {
-                        splitDirection = false;
-                    }
-                    else if (room.height / 2 < minSize)
-                    {
-                        splitDirection = true;
-                    }
-                    else
-                    {
-                        splitDirection = Random.Range(0, 2) == 1;
-                    }
-
-                    RectInt[] newRooms = SplitRoom(room, splitDirection);
-                    _lastArray[0] = newRooms[0];
-                    _lastArray[1] = newRooms[1];
+                    _lastArray = SplitRoom(room);
 
                     if (generationMode != GenerationMode.instantanious)
                     {
                         yield return Wait();
                     }
 
-                    _nextList.Add(newRooms[0]);
-                    _nextList.Add(newRooms[1]);
+                    _nextList.Add(_lastArray[0]);
+                    _nextList.Add(_lastArray[1]);
                 }
 
                 if (generationMode != GenerationMode.instantanious)
@@ -255,15 +250,8 @@ public class DungeonGenerator : MonoBehaviour
                 isConnected = _graph.CheckConnectivityDFS();
                 break;
         }
-        if (isConnected)
-        {
-            print("Graph is fully connected");
-        }
-        else
-        {
-            print("Graph is not fully connected");
-        }
-        
+        print(isConnected ? "Graph is fully connected" : "Graph is not fully connected");
+
         Debug.Log(_doorList.Count);
         Debug.Log(_roomList.Count + _doorList.Count);
         Debug.Log(_graph.GetNodeCount());
@@ -275,18 +263,25 @@ public class DungeonGenerator : MonoBehaviour
     {
         Clear();
         _roomList.Add(new RectInt(roomBounds.position, roomBounds.size));
+        _isCleared = false;
         StartCoroutine(GeneratorCoroutine());
+    }
+
+    [Button]
+    private void BuildNavMesh()
+    {
+        _navMeshSurface.BuildNavMesh();
     }
 
     [Button]
     private void Clear()
     {
         StopAllCoroutines();
-        _roomList = new();
-        _nextList = new();
-        _doneList = new();
-        _wallList = new();
-        _doorList = new();
+        _roomList.Clear();
+        _nextList.Clear();
+        _doneList .Clear();
+        _wallList.Clear();
+        _doorList.Clear();
         _lastArray = new RectInt[2];
         _isCleared = true;
         _currentRoom = new();
@@ -298,6 +293,7 @@ public class DungeonGenerator : MonoBehaviour
         {
             Destroy(child.gameObject);
         }
+        _navMeshSurface.BuildNavMesh();
     }
 
     private void DrawDebug()
@@ -362,7 +358,6 @@ public class DungeonGenerator : MonoBehaviour
     {
         return roomBounds;
     }
-
     public List<RectInt> GetDungeonRooms()
     {
         return _roomList;
@@ -371,7 +366,6 @@ public class DungeonGenerator : MonoBehaviour
     {
         return _wallList;
     }
-    
     public List<RectInt> GetDungeonDoors()
     {
         return _doorList;

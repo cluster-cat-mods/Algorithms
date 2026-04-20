@@ -10,15 +10,13 @@ public class DungeonBuilder : MonoBehaviour
     private TileMapGenerator _tileMapGenerator;
     private int[,] _tileMap;
     private DungeonGenerator _dungeonGenerator;
-    private NavMeshSurface _navMeshSurface;
-
 
     private void Start()
     {
         _tileMapGenerator = GetComponent<TileMapGenerator>();
         _dungeonGenerator = GetComponent<DungeonGenerator>();
-        _navMeshSurface = FindObjectOfType<NavMeshSurface>();
     }
+    
 
     private void BuildTile(int row,  int col)
     {
@@ -52,8 +50,6 @@ public class DungeonBuilder : MonoBehaviour
                 }
             }
         }
-        
-        _navMeshSurface.BuildNavMesh();
 
     }
 
