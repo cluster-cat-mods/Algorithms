@@ -62,7 +62,7 @@ public class TileMapGenerator : MonoBehaviour
                 {
                     Gizmos.color = Color.green;
                 }
-                Gizmos.DrawCube(new Vector3(c,0,r), new Vector3(0.8f,0.8f,0.8f));
+                Gizmos.DrawCube(new Vector3(c,-1,r), new Vector3(0.8f,0.8f,0.8f));
             }
         }
     }

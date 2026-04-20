@@ -18,10 +18,6 @@ public class DungeonGenerator : MonoBehaviour
     [Header("Debug Settings")]
     [SerializeField] private bool drawOverlaps;
     [SerializeField] private bool drawDoors;
-    
-    [Header("Dungeon Prefabs")]
-    [SerializeField] private GameObject wallPrefab;
-    [SerializeField] private GameObject floorPrefab;
 
     private enum GenerationMode
     {
