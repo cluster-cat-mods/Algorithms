@@ -161,7 +161,7 @@ MonoBehaviour:
   coroutineWaitDelay: 0.15
   drawOverlaps: 1
   drawDoors: 1
-  generationMode: 0
+  generationMode: 1
   searchAlgorithm: 0
 --- !u!4 &171507656
 Transform:
@@ -220,6 +220,7 @@ MonoBehaviour:
   - {fileID: 6898582374593550339, guid: ae8cbe638b9f7074dbc7244fb3c26600, type: 3}
   - {fileID: 2891759284571720867, guid: ef501ae38d35df8469fa26679054f194, type: 3}
   - {fileID: 5837973933431875862, guid: 76bb09cb4c27d8a4696214dce0326bdd, type: 3}
+  generationMode: 0
 --- !u!114 &171507659
 MonoBehaviour:
   m_ObjectHideFlags: 0

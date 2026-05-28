@@ -30,7 +30,8 @@ public class DungeonGenerator : MonoBehaviour
     private enum SearchAlgorithm
     {
         BFS,
-        DFS
+        DFS,
+        DFSRecursive
     }
     [SerializeField] private SearchAlgorithm searchAlgorithm;
     
@@ -249,12 +250,15 @@ public class DungeonGenerator : MonoBehaviour
             case SearchAlgorithm.DFS:
                 isConnected = _graph.CheckConnectivityDFS();
                 break;
+            case SearchAlgorithm.DFSRecursive:
+                isConnected = _graph.CheckConnectivityDFSRecursive();
+                break;
         }
         print(isConnected ? "Graph is fully connected" : "Graph is not fully connected");
 
-        Debug.Log(_doorList.Count);
-        Debug.Log(_roomList.Count + _doorList.Count);
-        Debug.Log(_graph.GetNodeCount());
+        Debug.Log("Door count" + _doorList.Count);
+        Debug.Log("Room + door count" + _roomList.Count + _doorList.Count);
+        Debug.Log("Node Count" + _graph.GetNodeCount());
         
     }
     

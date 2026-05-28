@@ -89,29 +89,19 @@ public class Graph<T>
     public bool CheckConnectivityBFS()
     {
         int visitedCount = BFS(GetNodes()[0]).Count;
-        
-        if (GetNodeCount() == visitedCount)
-        {
-            return true;
-        }
-        else
-        {
-            return false;
-        }
+        return GetNodeCount() == visitedCount;
     }
     
     public bool CheckConnectivityDFS()
     {
         int visitedCount = DFS(GetNodes()[0]).Count;
-        
-        if (GetNodeCount() == visitedCount)
-        {
-            return true;
-        }
-        else
-        {
-            return false;
-        }
+        return GetNodeCount() == visitedCount;
+    }
+    
+    public bool CheckConnectivityDFSRecursive()
+    {
+        int visitedCount = DFSRecursive(GetNodes()[0]).Count;
+        return GetNodeCount() == visitedCount;
     }
     
     public HashSet<T> BFS (T startNode)
@@ -162,5 +152,25 @@ public class Graph<T>
         return new HashSet<T>(visited);
     }
     
+    public HashSet<T> DFSRecursive(T v)
+    {
+        HashSet<T> discovered = new HashSet<T>();
+        DFSRecursion(discovered, v);
+        return discovered;
+    }
+    
+    private void DFSRecursion(HashSet<T> discovered, T v)
+        {
+            if (!discovered.Contains(v))
+            {
+                discovered.Add(v);
+                Debug.Log(v);
+                foreach (T w in GetNeighbors(v))
+                {
+                    DFSRecursion(discovered, w);
+                }
+            }
+        }
+     
     
 }
