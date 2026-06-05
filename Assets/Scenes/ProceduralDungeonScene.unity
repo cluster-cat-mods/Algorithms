@@ -131,6 +131,7 @@ GameObject:
   - component: {fileID: 171507655}
   - component: {fileID: 171507657}
   - component: {fileID: 171507658}
+  - component: {fileID: 171507660}
   - component: {fileID: 171507659}
   m_Layer: 0
   m_Name: DungeonGenerator
@@ -158,11 +159,12 @@ MonoBehaviour:
     height: 100
   minSize: 20
   divisionRange: 5
-  coroutineWaitDelay: 0.15
+  removeCount: 10
+  coroutineWaitDelay: 0.1
   drawOverlaps: 1
   drawDoors: 1
   generationMode: 1
-  searchAlgorithm: 0
+  searchAlgorithm: 2
 --- !u!4 &171507656
 Transform:
   m_ObjectHideFlags: 0
@@ -253,6 +255,19 @@ MonoBehaviour:
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 0}
   m_BuildHeightMesh: 0
+--- !u!114 &171507660
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 171507654}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 687a34f8d2e09944ab26ed78648a0a10, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  player: {fileID: 688945593}
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0

@@ -19,37 +19,22 @@ public class DungeonBuilder : MonoBehaviour
     private TileMapGenerator _tileMapGenerator;
     private int[,] _tileMap;
     private DungeonGenerator _dungeonGenerator;
+    
+    private NavMeshSurface _navMeshSurface;
 
     private void Start()
     {
         _tileMapGenerator = GetComponent<TileMapGenerator>();
         _dungeonGenerator = GetComponent<DungeonGenerator>();
+        _navMeshSurface = GetComponent<NavMeshSurface>();
     }
-    
 
     private void BuildTile(int row,  int col)
     {
         int val = _tileMap[row, col] | _tileMap[row, col + 1] << 1 | _tileMap[row + 1, col + 1] << 2 | _tileMap[row + 1, col] << 3;
         Instantiate(prefabs[val], new Vector3(col, 0, row), Quaternion.identity, transform);
     }
-
-    [Button]
-    private void BuildDungeon()
-    {
-        _tileMap = _tileMapGenerator.GetTileMap();
-        
-        foreach (var room in _dungeonGenerator.GetDungeonRooms())
-        {
-            StartCoroutine(FillRoom(room));
-        }
-
-        foreach (var door in _dungeonGenerator.GetDungeonDoors())
-        {
-            StartCoroutine(FillDoor(door));
-        }
-
-    }
-
+    
     private IEnumerator FillRoom(RectInt roomP)
     {
         for (int r = 0; r < roomP.height - 1; r++)
@@ -82,6 +67,30 @@ public class DungeonBuilder : MonoBehaviour
             }
         }
         
+    }
+
+    [Button]
+    private void BuildDungeon()
+    {
+        _tileMap = _tileMapGenerator.GetTileMap();
+        
+        foreach (var room in _dungeonGenerator.GetDungeonRooms())
+        {
+            StartCoroutine(FillRoom(room));
+        }
+
+        foreach (var door in _dungeonGenerator.GetDungeonDoors())
+        {
+            StartCoroutine(FillDoor(door));
+        }
+
+
+    }
+    
+    [Button]
+    private void BuildNavMesh()
+    {
+        _navMeshSurface.BuildNavMesh();
     }
 
     

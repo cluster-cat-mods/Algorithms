@@ -86,21 +86,24 @@ public class Graph<T>
         }
     }
     
-    public bool CheckConnectivityBFS()
+    public bool CheckConnectivityBFS(out HashSet<T> visited)
     {
-        int visitedCount = BFS(GetNodes()[0]).Count;
+        visited = BFS(GetNodes()[0]);
+        int visitedCount = visited.Count;
         return GetNodeCount() == visitedCount;
     }
     
-    public bool CheckConnectivityDFS()
+    public bool CheckConnectivityDFS(out HashSet<T> visited)
     {
-        int visitedCount = DFS(GetNodes()[0]).Count;
+        visited = DFS(GetNodes()[0]);
+        int visitedCount = visited.Count;
         return GetNodeCount() == visitedCount;
     }
     
-    public bool CheckConnectivityDFSRecursive()
+    public bool CheckConnectivityDFSRecursive(out HashSet<T> visited)
     {
-        int visitedCount = DFSRecursive(GetNodes()[0]).Count;
+        visited =  DFSRecursive(GetNodes()[0]);
+        int visitedCount = visited.Count;
         return GetNodeCount() == visitedCount;
     }
     

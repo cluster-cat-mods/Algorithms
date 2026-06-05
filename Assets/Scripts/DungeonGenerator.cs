@@ -13,6 +13,7 @@ public class DungeonGenerator : MonoBehaviour
     [SerializeField] private RectInt roomBounds = new RectInt(0, 0, 100, 50);
     [SerializeField][Min(0)] private int minSize;
     [SerializeField][Min(2)] private float divisionRange;
+    [SerializeField] [Min(0)] private int removeCount; 
     [SerializeField][Min(0)] private float coroutineWaitDelay;
 
     [Header("Debug Settings")]
@@ -49,12 +50,6 @@ public class DungeonGenerator : MonoBehaviour
     private RectInt _otherCurrentRoom;
 
     private Graph<RectInt> _graph = new();
-    private NavMeshSurface _navMeshSurface;
-
-    private void Start()
-    {
-        _navMeshSurface = GetComponent<NavMeshSurface>();
-    }
 
     private RectInt[] SplitRoom(RectInt roomToSplitP) //O(1)
     {
@@ -120,6 +115,24 @@ public class DungeonGenerator : MonoBehaviour
         return false;
     }
 
+    private List<RectInt> SortList(List<RectInt> listP) //
+    {
+        bool sorted =  false;
+        while (!sorted)
+        {
+            sorted = true;
+            for (int i = 0; i < listP.Count - 1; i++)
+            {
+                if (listP[i].width * listP[i].height > listP[i + 1].width * listP[i + 1].height)
+                {
+                    (listP[i], listP[i + 1]) = (listP[i + 1], listP[i]);
+                    sorted = false;
+                }
+            }
+        }
+        return listP;
+    }
+
     public IEnumerator Wait() //O(1)
     {
         switch (generationMode)
@@ -139,15 +152,16 @@ public class DungeonGenerator : MonoBehaviour
     private IEnumerator PlaceWalls() //O(n^2)
     {
         _roomList = _doneList;
-        _doneList = new List<RectInt>();
+        _doneList = new();
         for (int i = 0; i < _roomList.Count; i++)
         {
             RectInt room = _roomList[i];
             _currentRoom = room;
 
             RectInt biggerRoom = _roomList[i];
-            biggerRoom.size += new Vector2Int(2, 2);
-
+            biggerRoom.size += new Vector2Int(4, 4);
+            biggerRoom.position += new Vector2Int(-2, -2);
+            
             for (int j = 0; j < _roomList.Count; j++)
             {
                 if (j == i) continue;
@@ -158,15 +172,15 @@ public class DungeonGenerator : MonoBehaviour
                 RectInt overlap = AlgorithmsUtils.Intersect(biggerRoom, otherRoom);
 
                 if (overlap.width <= 2 && overlap.height <= 2) continue;
-                
-                if (overlap.height > overlap.width)
+
+                if (overlap.position.x != room.position.x)
                 {
-                    overlap.x -= 1;
-                }
-                else
+                    overlap.x += overlap.position.x > room.position.x ? -1 : 1;
+                }       
+                if (overlap.position.y != room.position.y)
                 {
-                    overlap.y -= 1;
-                }
+                    overlap.y += overlap.position.y > room.position.y ? -1 : 1;
+                }        
                 _wallList.Add(overlap);
 
                 if (generationMode != GenerationMode.instantanious)
@@ -184,13 +198,124 @@ public class DungeonGenerator : MonoBehaviour
                 {
                     yield return Wait();
                 }
-
+                
             }
-            _doneList.Add(room);
+
+            if (_graph.GetNodes().Contains(room))
+            {
+                _doneList.Add(room);
+                
+            }
+            _roomList.Remove(room);
+            i--;
+
         }
         _currentRoom = new();
         _otherCurrentRoom = new();
 
+    }
+    
+    private IEnumerator RemoveRooms(int removeCountP) //
+    {
+        _roomList = SortList(_doneList);
+        _doneList = new ();
+
+        int roomCount = _roomList.Count;
+        for (int i = roomCount - 1; i > roomCount - 1 - removeCountP; i--)
+        {
+            _otherCurrentRoom = _roomList[i];
+            
+            if (generationMode != GenerationMode.instantanious)
+            {
+                yield return Wait();
+            }
+            
+            _roomList.Remove(_roomList[i]);
+        }
+        _doneList = _roomList;
+    }
+
+    private IEnumerator FixConnectivity()
+    {
+        _roomList = _doneList;
+        _doneList = new();
+
+
+        HashSet<RectInt> visited = new();
+        switch (searchAlgorithm)
+        {
+            case SearchAlgorithm.BFS:
+                _graph.CheckConnectivityBFS(out visited);
+                break;
+            case SearchAlgorithm.DFS:
+                _graph.CheckConnectivityDFS(out  visited);
+                break;
+            case SearchAlgorithm.DFSRecursive:
+                _graph.CheckConnectivityDFSRecursive(out visited);
+                break;
+        }
+
+        foreach (RectInt room in _roomList)
+        {
+            if (visited.Contains(room))
+            {
+                _doneList.Add(room);
+            }
+            else
+            {
+                _graph.RemoveNode(room);
+            }
+            
+            if (generationMode != GenerationMode.instantanious)
+            {
+                yield return Wait();
+            }
+            
+        }
+        _roomList = _doneList;
+        _doneList = new ();
+        
+        for (int i = 0; i < _doorList.Count; i++)
+        {
+            if (!visited.Contains(_doorList[i]))
+            {
+                _graph.RemoveNode(_doorList[i]);
+                _doorList.Remove(_doorList[i]);
+                i--;
+            }
+            
+            if (generationMode != GenerationMode.instantanious)
+            {
+                yield return Wait();
+            }
+            
+        }
+        for (int i = 0; i < _wallList.Count; i++)
+        {
+            bool hasOverlap = false;
+            for (int j = 0; j < _roomList.Count; j++)
+            {
+                RectInt overlap = AlgorithmsUtils.Intersect(_wallList[i], _roomList[j]);
+                if (overlap is { width: <= 0, height: <= 0 }) continue;
+                
+                hasOverlap = true;
+                break;
+
+            }
+
+            if (!hasOverlap)
+            {
+                _wallList.Remove(_wallList[i]);
+                i--;
+            }
+            
+            if (generationMode != GenerationMode.instantanious)
+            {
+                yield return Wait();
+            }
+            
+        }
+        
     }
     
     private IEnumerator GeneratorCoroutine() //O(n^2)
@@ -229,12 +354,16 @@ public class DungeonGenerator : MonoBehaviour
                 }
             }
             _roomList = _nextList;
-            _nextList = new List<RectInt>();
+            _nextList = new();
         }
         _lastArray = new RectInt[2];
         _currentRoom = new();
 
+        yield return StartCoroutine(RemoveRooms(removeCount));
+
         yield return StartCoroutine(PlaceWalls());
+        
+        yield return StartCoroutine(FixConnectivity());
         
         if (generationMode != GenerationMode.instantanious)
         {
@@ -242,23 +371,25 @@ public class DungeonGenerator : MonoBehaviour
         }
 
         bool isConnected = false;
+        HashSet<RectInt> visited = new();
         switch (searchAlgorithm)
         {
             case SearchAlgorithm.BFS:
-                isConnected = _graph.CheckConnectivityBFS();
+                isConnected = _graph.CheckConnectivityBFS(out visited);
                 break;
             case SearchAlgorithm.DFS:
-                isConnected = _graph.CheckConnectivityDFS();
+                isConnected = _graph.CheckConnectivityDFS(out  visited);
                 break;
             case SearchAlgorithm.DFSRecursive:
-                isConnected = _graph.CheckConnectivityDFSRecursive();
+                isConnected = _graph.CheckConnectivityDFSRecursive(out visited);
                 break;
         }
-        print(isConnected ? "Graph is fully connected" : "Graph is not fully connected");
-
+        Debug.Log(isConnected ? "Graph is fully connected" : "Graph is not fully connected");
+        Debug.Log(visited.Count + "Visited count");
         Debug.Log("Door count" + _doorList.Count);
         Debug.Log("Room + door count" + _roomList.Count + _doorList.Count);
         Debug.Log("Node Count" + _graph.GetNodeCount());
+        
         
     }
     
@@ -270,12 +401,7 @@ public class DungeonGenerator : MonoBehaviour
         _isCleared = false;
         StartCoroutine(GeneratorCoroutine());
     }
-
-    [Button]
-    private void BuildNavMesh()
-    {
-        _navMeshSurface.BuildNavMesh();
-    }
+    
 
     [Button]
     private void Clear()
@@ -297,7 +423,6 @@ public class DungeonGenerator : MonoBehaviour
         {
             Destroy(child.gameObject);
         }
-        _navMeshSurface.BuildNavMesh();
     }
 
     private void DrawDebug()
@@ -373,5 +498,10 @@ public class DungeonGenerator : MonoBehaviour
     public List<RectInt> GetDungeonDoors()
     {
         return _doorList;
+    }
+
+    public Graph<RectInt> GetDungeonGraph()
+    {
+        return _graph;
     }
 }
