@@ -165,6 +165,8 @@ MonoBehaviour:
   seed: -831849813
   useRandomSeed: 1
   generationMode: 0
+  drawBounds: 1
+  boundsColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   drawRooms: 1
   roomColor: {r: 1, g: 1, b: 1, a: 1}
   nextColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}

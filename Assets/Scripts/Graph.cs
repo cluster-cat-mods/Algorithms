@@ -116,7 +116,6 @@ public class Graph<T>
         while (queue.Count > 0)
         {
             T v = queue.Dequeue();
-            Debug.Log(v);
             foreach (var edge in GetNeighbors(v))
             {
                 if (!visited.Contains(edge))
@@ -141,7 +140,6 @@ public class Graph<T>
         while (stack.Count > 0)
         {
             T v = stack.Pop();
-            Debug.Log(v);
             foreach (var edge in GetNeighbors(v))
             {
                 if (!visited.Contains(edge))
@@ -167,7 +165,6 @@ public class Graph<T>
             if (!discovered.Contains(v))
             {
                 discovered.Add(v);
-                Debug.Log(v);
                 foreach (T w in GetNeighbors(v))
                 {
                     DFSRecursion(discovered, w);
