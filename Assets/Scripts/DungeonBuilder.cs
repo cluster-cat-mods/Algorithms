@@ -84,13 +84,15 @@ public class DungeonBuilder : MonoBehaviour
             StartCoroutine(FillDoor(door));
         }
 
-
+        Debug.Log("Dungeon fully build");
     }
     
     [Button]
     private void BuildNavMesh()
     {
         _navMeshSurface.BuildNavMesh();
+        
+        Debug.Log("Generated NavMesh");
     }
 
     

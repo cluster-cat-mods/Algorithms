@@ -20,5 +20,7 @@ public class PlayerSpawner : MonoBehaviour
     {
         player.transform.position = new Vector3(_graph.GetNodes()[0].center.x, transform.position.y + 1, _graph.GetNodes()[0].center.y);
         player.SetActive(true);
+        
+        Debug.Log("Spawned player");
     }
 }
