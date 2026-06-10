@@ -15,6 +15,9 @@ public class DungeonGenerator : MonoBehaviour
     [SerializeField][Min(2)] private float divisionRange;
     [SerializeField] [Min(0)] private int removeCount; 
     [SerializeField][Min(0)] private float coroutineWaitDelay;
+    [Space]
+    [SerializeField] private int seed;
+    [SerializeField] private bool useRandomSeed;
 
     [Header("Debug Settings")]
     [SerializeField] private bool drawOverlaps;
@@ -45,6 +48,7 @@ public class DungeonGenerator : MonoBehaviour
     private List<RectInt> _wallList = new();
     private List<RectInt> _doorList = new();
     private RectInt[] _lastArray = new RectInt[2];
+    
     
     private RectInt _currentRoom;
     private RectInt _otherCurrentRoom;
@@ -115,7 +119,7 @@ public class DungeonGenerator : MonoBehaviour
         return false;
     }
 
-    private List<RectInt> SortList(List<RectInt> listP) //
+    private List<RectInt> SortList(List<RectInt> listP) //O(n*(n-1)) -> O(n^2)
     {
         bool sorted =  false;
         while (!sorted)
@@ -131,6 +135,42 @@ public class DungeonGenerator : MonoBehaviour
             }
         }
         return listP;
+    }
+
+    private void SetSeed() //O(1)
+    {
+        if (useRandomSeed)
+        {
+            seed = DateTime.Now.GetHashCode();
+            Debug.Log("Seed: " + seed);
+        }
+        else
+        {
+            Debug.Log("Seed: " + seed + " (Random)");
+        }
+
+        Random.InitState(seed);
+    }
+
+    private void CheckConnectivity()
+    {
+        bool isConnected = false;
+        HashSet<RectInt> visited = new();
+        switch (searchAlgorithm)
+        {
+            case SearchAlgorithm.BFS:
+                isConnected = _graph.CheckConnectivityBFS(out visited);
+                break;
+            case SearchAlgorithm.DFS:
+                isConnected = _graph.CheckConnectivityDFS(out  visited);
+                break;
+            case SearchAlgorithm.DFSRecursive:
+                isConnected = _graph.CheckConnectivityDFSRecursive(out visited);
+                break;
+        }
+
+        string debugMsg = isConnected ? "Graph is fully connected" : "Graph is not fully connected";
+        Debug.Log(debugMsg + " with " + visited.Count + " nodes in the graph");
     }
 
     public IEnumerator Wait() //O(1)
@@ -149,7 +189,7 @@ public class DungeonGenerator : MonoBehaviour
         }
     } 
     
-    private IEnumerator PlaceWalls() //O(n^2)
+    private IEnumerator PlaceWalls() //O((n*(n+1))/2) -> O(n^2)
     {
         _roomList = _doneList;
         _doneList = new();
@@ -215,7 +255,7 @@ public class DungeonGenerator : MonoBehaviour
 
     }
     
-    private IEnumerator RemoveRooms(int removeCountP) //
+    private IEnumerator RemoveRooms(int removeCountP) //O(n)
     {
         _roomList = SortList(_doneList);
         _doneList = new ();
@@ -235,7 +275,7 @@ public class DungeonGenerator : MonoBehaviour
         _doneList = _roomList;
     }
 
-    private IEnumerator FixConnectivity()
+    private IEnumerator FixConnectivity() //O(n)
     {
         _roomList = _doneList;
         _doneList = new();
@@ -320,6 +360,8 @@ public class DungeonGenerator : MonoBehaviour
     
     private IEnumerator GeneratorCoroutine() //O(n^2)
     {
+        SetSeed();
+        
         while (_roomList.Count != 0)
         {
             foreach (RectInt room in _roomList)
@@ -365,27 +407,8 @@ public class DungeonGenerator : MonoBehaviour
         
         yield return StartCoroutine(FixConnectivity());
         
-        if (generationMode != GenerationMode.instantanious)
-        {
-            yield return Wait();
-        }
-
-        bool isConnected = false;
-        HashSet<RectInt> visited = new();
-        switch (searchAlgorithm)
-        {
-            case SearchAlgorithm.BFS:
-                isConnected = _graph.CheckConnectivityBFS(out visited);
-                break;
-            case SearchAlgorithm.DFS:
-                isConnected = _graph.CheckConnectivityDFS(out  visited);
-                break;
-            case SearchAlgorithm.DFSRecursive:
-                isConnected = _graph.CheckConnectivityDFSRecursive(out visited);
-                break;
-        }
-        Debug.Log(isConnected ? "Graph is fully connected" : "Graph is not fully connected");
-        Debug.Log(visited.Count + "Visited count");
+        CheckConnectivity();
+        
         Debug.Log("Door count" + _doorList.Count);
         Debug.Log("Room + door count" + _roomList.Count + _doorList.Count);
         Debug.Log("Node Count" + _graph.GetNodeCount());
