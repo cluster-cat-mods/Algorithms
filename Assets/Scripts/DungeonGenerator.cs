@@ -9,35 +9,43 @@ using Random = UnityEngine.Random;
 
 public class DungeonGenerator : MonoBehaviour
 {
-    [Header("Generation Settings")]
-    [SerializeField] private RectInt roomBounds = new RectInt(0, 0, 100, 50);
-    [SerializeField][Min(0)] private int minSize;
-    [SerializeField][Min(2)] private float divisionRange;
-    [SerializeField] [Min(0)] private int removeCount; 
-    [SerializeField][Min(0)] private float coroutineWaitDelay;
-    [Space]
-    [SerializeField] private int seed;
-    [SerializeField] private bool useRandomSeed;
-
-    [Header("Debug Settings")]
-    [SerializeField] private bool drawOverlaps;
-    [SerializeField] private bool drawDoors;
-
-    private enum GenerationMode
-    {
-        instantanious,
-        stepwise,
-        manual
-    }
-    [SerializeField] private GenerationMode generationMode;
-
+    [Foldout("Generation Settings"), SerializeField] private RectInt roomBounds = new RectInt(0, 0, 100, 50);
+    [Foldout("Generation Settings"), SerializeField, Min(0)] private int minSize;
+    [Foldout("Generation Settings"), SerializeField, Min(2)] private float divisionRange;
+    [Foldout("Generation Settings"), SerializeField, Min(0)] private int removeCount; 
+    [Foldout("Generation Settings"), SerializeField, Min(0)] private float coroutineWaitDelay;
     private enum SearchAlgorithm
     {
         BFS,
         DFS,
         DFSRecursive
     }
-    [SerializeField] private SearchAlgorithm searchAlgorithm;
+    [Foldout("Generation Settings"), SerializeField] private SearchAlgorithm searchAlgorithm;
+    [Space]
+    [Foldout("Generation Settings"), SerializeField] private int seed;
+    [Foldout("Generation Settings"), SerializeField] private bool useRandomSeed;
+    
+    private enum GenerationMode
+    {
+        instantanious,
+        stepwise,
+        manual
+    }
+    [Foldout("Debug Settings"), SerializeField] private GenerationMode generationMode;
+    [Foldout("Debug Settings"), SerializeField] private bool drawRooms;
+    [Foldout("Debug Settings"), SerializeField, ShowIf("drawRooms")] private Color roomColor = Color.white;
+    [Foldout("Debug Settings"), SerializeField, ShowIf("drawRooms")] private Color nextColor = Color.gray;
+    [Foldout("Debug Settings"), SerializeField, ShowIf("drawRooms")] private Color doneColor = Color.green;
+    [Foldout("Debug Settings"), SerializeField, ShowIf("drawRooms")] private Color selectedColor = Color.yellow;
+    [Foldout("Debug Settings"), SerializeField, ShowIf("drawRooms")] private Color otherSelectedColor = Color.magenta;
+    
+    [Foldout("Debug Settings"), SerializeField] private bool drawWalls;
+    [Foldout("Debug Settings"), SerializeField, ShowIf("drawWalls")] private Color wallColor = Color.blue;
+    [Foldout("Debug Settings"), SerializeField] private bool drawDoors;
+    [Foldout("Debug Settings"), SerializeField, ShowIf("drawDoors")] private Color doorColor = Color.cyan;
+    [Foldout("Debug Settings"), SerializeField] private bool drawGraph;
+    [Foldout("Debug Settings"), SerializeField, ShowIf("drawGraph")] private Color graphColor = Color.white;
+    
     
     private bool _isCleared = true;
     private bool _spacePressed;
@@ -170,7 +178,7 @@ public class DungeonGenerator : MonoBehaviour
         }
 
         string debugMsg = isConnected ? "Graph is fully connected" : "Graph is not fully connected";
-        Debug.Log(debugMsg + " with " + visited.Count + " nodes in the graph");
+        Debug.Log(debugMsg + " with " + visited.Count + " nodes in the graph, " + _roomList.Count + " of which are rooms and " + _doorList.Count + " of which are doors");
     }
 
     public IEnumerator Wait() //O(1)
@@ -187,7 +195,49 @@ public class DungeonGenerator : MonoBehaviour
                 yield return null;
                 break;
         }
-    } 
+    }
+
+    private IEnumerator GenerateRooms()
+    {
+        while (_roomList.Count != 0)
+        {
+            foreach (RectInt room in _roomList)
+            {
+                _currentRoom = room;
+
+                if (generationMode != GenerationMode.instantanious)
+                {
+                    yield return Wait();
+                }
+                
+                if (room.width / 2 < minSize && room.height / 2 < minSize)
+                {
+                    _doneList.Add(room);
+                }
+                else
+                {
+                    _lastArray = SplitRoom(room);
+
+                    if (generationMode != GenerationMode.instantanious)
+                    {
+                        yield return Wait();
+                    }
+
+                    _nextList.Add(_lastArray[0]);
+                    _nextList.Add(_lastArray[1]);
+                }
+
+                if (generationMode != GenerationMode.instantanious)
+                {
+                    yield return Wait();
+                }
+            }
+            _roomList = _nextList;
+            _nextList = new();
+        }
+        _lastArray = new RectInt[2];
+        _currentRoom = new();
+    }
     
     private IEnumerator PlaceWalls() //O((n*(n+1))/2) -> O(n^2)
     {
@@ -255,13 +305,13 @@ public class DungeonGenerator : MonoBehaviour
 
     }
     
-    private IEnumerator RemoveRooms(int removeCountP) //O(n)
+    private IEnumerator RemoveRooms() //O(n)
     {
         _roomList = SortList(_doneList);
         _doneList = new ();
 
         int roomCount = _roomList.Count;
-        for (int i = roomCount - 1; i > roomCount - 1 - removeCountP; i--)
+        for (int i = roomCount - 1; i > roomCount - 1 - removeCount; i--)
         {
             _otherCurrentRoom = _roomList[i];
             
@@ -361,57 +411,16 @@ public class DungeonGenerator : MonoBehaviour
     private IEnumerator GeneratorCoroutine() //O(n^2)
     {
         SetSeed();
-        
-        while (_roomList.Count != 0)
-        {
-            foreach (RectInt room in _roomList)
-            {
-                _currentRoom = room;
 
-                if (generationMode != GenerationMode.instantanious)
-                {
-                    yield return Wait();
-                }
-                
-                if (room.width / 2 < minSize && room.height / 2 < minSize)
-                {
-                    _doneList.Add(room);
-                }
-                else
-                {
-                    _lastArray = SplitRoom(room);
+        yield return StartCoroutine(GenerateRooms());
 
-                    if (generationMode != GenerationMode.instantanious)
-                    {
-                        yield return Wait();
-                    }
-
-                    _nextList.Add(_lastArray[0]);
-                    _nextList.Add(_lastArray[1]);
-                }
-
-                if (generationMode != GenerationMode.instantanious)
-                {
-                    yield return Wait();
-                }
-            }
-            _roomList = _nextList;
-            _nextList = new();
-        }
-        _lastArray = new RectInt[2];
-        _currentRoom = new();
-
-        yield return StartCoroutine(RemoveRooms(removeCount));
+        yield return StartCoroutine(RemoveRooms());
 
         yield return StartCoroutine(PlaceWalls());
         
         yield return StartCoroutine(FixConnectivity());
         
         CheckConnectivity();
-        
-        Debug.Log("Door count" + _doorList.Count);
-        Debug.Log("Room + door count" + _roomList.Count + _doorList.Count);
-        Debug.Log("Node Count" + _graph.GetNodeCount());
         
         
     }
@@ -450,45 +459,35 @@ public class DungeonGenerator : MonoBehaviour
 
     private void DrawDebug()
     {
-        foreach (var room in _roomList)
+        if (drawRooms) 
         {
-            AlgorithmsUtils.DebugRectInt(room, Color.white);
+            foreach (var room in _roomList) AlgorithmsUtils.DebugRectInt(room, roomColor);
+            foreach (var room in _nextList) AlgorithmsUtils.DebugRectInt(room, nextColor);
+            foreach (var room in _doneList) AlgorithmsUtils.DebugRectInt(room, doneColor);
+            AlgorithmsUtils.DebugRectInt(_currentRoom, selectedColor);
+            AlgorithmsUtils.DebugRectInt(_otherCurrentRoom, otherSelectedColor);
+            foreach (var room in _lastArray) AlgorithmsUtils.DebugRectInt(room, otherSelectedColor);
         }
-        foreach (var room in _nextList)
+        if (drawWalls) foreach (var wall in _wallList)
         {
-            AlgorithmsUtils.DebugRectInt(room, Color.black);
+            AlgorithmsUtils.DebugRectInt(wall, wallColor);
         }
-        foreach (var room in _doneList)
+        if (drawDoors) foreach (var door in _doorList)
         {
-            AlgorithmsUtils.DebugRectInt(room, Color.green);
+            AlgorithmsUtils.DebugRectInt(door, doorColor);
         }
-
-        if (drawOverlaps)
+        if (drawGraph)
         {
-            foreach (var wall in _wallList)
+            foreach (var node in _graph.GetNodes())
             {
-                AlgorithmsUtils.DebugRectInt(wall, Color.blue);
+                foreach (var edge in _graph.GetNeighbors(node))
+                {
+                    Debug.DrawLine(new Vector3(node.center.x, 0, node.center.y), new Vector3(edge.center.x, 0, edge.center.y), graphColor);
+                }
             }
         }
-        if (drawDoors)
-        {
-            foreach (var door in _doorList)
-            {
-                AlgorithmsUtils.DebugRectInt(door, Color.cyan);
-            }
-        }
-
-        foreach (var node in _graph.GetNodes())
-        {
-            foreach (var edge in _graph.GetNeighbors(node))
-            {
-                Debug.DrawLine(new Vector3(node.center.x, 0, node.center.y), new Vector3(edge.center.x, 0, edge.center.y), Color.white);
-            }
-        }
-        AlgorithmsUtils.DebugRectInt(_currentRoom, Color.yellow);
-        AlgorithmsUtils.DebugRectInt(_otherCurrentRoom, Color.magenta);
-        AlgorithmsUtils.DebugRectInt(_lastArray[0], Color.cyan);
-        AlgorithmsUtils.DebugRectInt(_lastArray[1], Color.cyan);
+        
+        
     }
     
     private void Update()

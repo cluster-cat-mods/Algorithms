@@ -161,10 +161,22 @@ MonoBehaviour:
   divisionRange: 5
   removeCount: 10
   coroutineWaitDelay: 0.1
-  drawOverlaps: 1
-  drawDoors: 1
-  generationMode: 1
   searchAlgorithm: 2
+  seed: -831849813
+  useRandomSeed: 1
+  generationMode: 0
+  drawRooms: 1
+  roomColor: {r: 1, g: 1, b: 1, a: 1}
+  nextColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  doneColor: {r: 0, g: 1, b: 0, a: 1}
+  selectedColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  otherSelectedColor: {r: 1, g: 0, b: 1, a: 1}
+  drawWalls: 1
+  wallColor: {r: 0, g: 0, b: 1, a: 1}
+  drawDoors: 1
+  doorColor: {r: 0.44255075, g: 0.9198113, b: 0.9100652, a: 1}
+  drawGraph: 1
+  graphColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!4 &171507656
 Transform:
   m_ObjectHideFlags: 0
