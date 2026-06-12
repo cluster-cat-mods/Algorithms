@@ -68,14 +68,14 @@ public class DungeonGenerator : MonoBehaviour
 
     private RectInt[] SplitRoom(RectInt roomToSplitP) //O(1)
     {
-        bool splitDirection;
+        bool splitVertical;
         if (roomToSplitP.width / 2 < minSize || roomToSplitP.height / 2 < minSize)
         {
-            splitDirection = !(roomToSplitP.width / 2 < minSize);
+            splitVertical = !(roomToSplitP.width / 2 < minSize);
         }
         else
         {
-            splitDirection = Random.Range(0, 2) == 1;
+            splitVertical = Random.Range(0, 2) == 1;
         }
         
         RectInt[] newRooms = new RectInt[2]
@@ -86,7 +86,7 @@ public class DungeonGenerator : MonoBehaviour
 
         float divider = Random.Range(2, divisionRange);
 
-        if (splitDirection)
+        if (splitVertical)
         {
             newRooms[0].width = Mathf.RoundToInt(newRooms[0].width / divider);
             newRooms[0].width = Mathf.Max(newRooms[0].width, minSize);
