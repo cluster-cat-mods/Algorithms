@@ -161,10 +161,10 @@ MonoBehaviour:
   divisionRange: 5
   removeCount: 10
   coroutineWaitDelay: 0.1
-  searchAlgorithm: 2
-  seed: -831849813
+  searchAlgorithm: 1
+  seed: -687332219
   useRandomSeed: 1
-  generationMode: 0
+  generationMode: 1
   drawBounds: 1
   boundsColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   drawRooms: 1
@@ -207,6 +207,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   drawTileMap: 0
+  tileColor1: {r: 0, g: 1, b: 0, a: 1}
+  tileColor2: {r: 1, g: 0, b: 0, a: 1}
 --- !u!114 &171507658
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -236,7 +238,7 @@ MonoBehaviour:
   - {fileID: 6898582374593550339, guid: ae8cbe638b9f7074dbc7244fb3c26600, type: 3}
   - {fileID: 2891759284571720867, guid: ef501ae38d35df8469fa26679054f194, type: 3}
   - {fileID: 5837973933431875862, guid: 76bb09cb4c27d8a4696214dce0326bdd, type: 3}
-  generationMode: 0
+  generationMode: 1
 --- !u!114 &171507659
 MonoBehaviour:
   m_ObjectHideFlags: 0

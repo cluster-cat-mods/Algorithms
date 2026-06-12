@@ -313,7 +313,7 @@ public class DungeonGenerator : MonoBehaviour
         Debug.Log("Removed " + removeCount + " rooms");
     }
 
-    private IEnumerator FixConnectivity() //O(n)
+    private IEnumerator FixConnectivity() //O(n^2)
     {
         _roomList = _doneList;
         _doneList = new();
@@ -388,7 +388,7 @@ public class DungeonGenerator : MonoBehaviour
             }
             
             if (generationMode != GenerationMode.instantanious)
-            {
+            { 
                 yield return Wait();
             }
             
